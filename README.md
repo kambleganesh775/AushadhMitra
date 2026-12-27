@@ -2,6 +2,12 @@
 
 Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite), Riverpod, local notifications, and password-encrypted local backups.
 
+## Download Android APK
+
+- **[Download Aushadh Mitra v1.1.0 (APK, 59 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.1.0.apk)**
+  - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
+  - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
+
 ## Features
 
 - **Multi-profile diary:** Switch between family/patient profiles from the header.
