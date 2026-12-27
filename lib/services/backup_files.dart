@@ -58,8 +58,15 @@ class BackupFiles {
     if (selection == null) return null;
     final file = selection.files.single;
     if (file.size > _limit) throw const BackupTooLarge();
+    final stream = file.readStream;
+    if (stream == null) {
+      final data = file.bytes;
+      if (data == null) throw const FormatException('Could not read file');
+      if (data.length > _limit) throw const BackupTooLarge();
+      return (name: file.name, bytes: data);
+    }
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in file.readStream!) {
+    await for (final chunk in stream) {
       if (bytes.length + chunk.length > _limit) throw const BackupTooLarge();
       bytes.add(chunk);
     }

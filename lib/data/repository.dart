@@ -246,7 +246,9 @@ class Repository {
           }
           final start = DateTime.parse(raw['start'] as String);
           final created = DateTime.parse(raw['created'] as String);
-          if (start.year < 1970 || created.year < 1970 || created.isAfter(DateTime.now()) ||
+          // Allow 1 day tolerance so a backup created in an ahead timezone can restore cleanly.
+          if (start.year < 1970 || created.year < 1970 ||
+              created.isAfter(DateTime.now().add(const Duration(days: 1))) ||
               raw['name'] is! String || raw['dose'] is! String || raw['unit'] is! String ||
               raw['instructions'] is! String) {
             throw FormatException('Invalid medicine fields');
