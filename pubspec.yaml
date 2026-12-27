@@ -1,0 +1,28 @@
+name: aushadh_mitra
+description: Offline medicine diary for Android and iPhone.
+publish_to: none
+version: 1.1.0+4
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: 2.6.1
+  drift: 2.28.1
+  drift_flutter: 0.2.5
+  flutter_local_notifications: 19.4.2
+  timezone: 0.10.1
+  flutter_timezone: 4.1.1
+  cryptography: 2.7.0
+  file_picker: 10.3.3
+  shared_preferences: 2.5.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  drift_dev: 2.28.1
+  build_runner: ^2.4.15
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true

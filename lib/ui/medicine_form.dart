@@ -1,0 +1,394 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/schedule.dart';
+import '../services/controller.dart';
+import 'design.dart';
+import 'strings.dart';
+import 'privacy.dart';
+
+class MedicineForm extends ConsumerStatefulWidget {
+  const MedicineForm({super.key, this.patientName});
+  final String? patientName;
+  @override
+  ConsumerState<MedicineForm> createState() => _MedicineFormState();
+}
+
+class _MedicineFormState extends ConsumerState<MedicineForm> {
+  final form = GlobalKey<FormState>();
+  final name = TextEditingController();
+  final dose = TextEditingController();
+  final quantity = TextEditingController(text: '1');
+  final unit = TextEditingController();
+  final stock = TextEditingController(text: '30');
+  final low = TextEditingController(text: '5');
+  final notes = TextEditingController();
+  late final int patient;
+  DateTime? selectedStart;
+  DateTime get start => selectedStart ?? localDay(DateTime.now());
+  DateTime? end;
+  String medicineType = 'Tablet';
+  String frequency = 'Daily';
+  final times = <String>['08:00'];
+  bool saving = false;
+
+  static const _medicineTypes = ['Tablet', 'Capsule', 'Syrup', 'Other'];
+
+  bool get _isCustomUnit => medicineType == 'Other';
+
+  @override
+  void initState() {
+    super.initState();
+    final state = ref.read(diaryProvider);
+    patient = state.patient;
+    unit.text = 'no';
+  }
+
+  void selectType(String type) {
+    if (type == medicineType) return;
+    setState(() {
+      final previous = medicineType;
+      medicineType = type;
+      if (type == 'Syrup') {
+        unit.text = 'ml';
+        if (quantity.text.trim() == '1' &&
+            stock.text.trim() == '30' &&
+            low.text.trim() == '5') {
+          quantity.text = '5';
+          stock.text = '100';
+          low.text = '20';
+        }
+      } else if (type == 'Tablet' || type == 'Capsule') {
+        unit.text = 'no';
+        if (previous == 'Syrup' &&
+            quantity.text.trim() == '5' &&
+            stock.text.trim() == '100' &&
+            low.text.trim() == '20') {
+          quantity.text = '1';
+          stock.text = '30';
+          low.text = '5';
+        }
+      } else {
+        if (unit.text == 'no' || unit.text == 'ml') {
+          unit.clear();
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in [name, dose, quantity, unit, stock, low, notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> date(bool isStart) async {
+    final d = await showDatePicker(
+        context: context,
+        initialDate: isStart ? start : end ?? start,
+        firstDate: isStart ? DateTime(2000) : start,
+        lastDate: isStart && end != null ? end! : DateTime(2100));
+    if (d != null && mounted) {
+      setState(() {
+        if (isStart) {
+          selectedStart = d;
+        } else {
+          selectedStart ??= start;
+          end = d;
+        }
+      });
+    }
+  }
+
+  Future<void> pickTime([String? previous]) async {
+    final initial = previous == null
+        ? const TimeOfDay(hour: 12, minute: 0)
+        : TimeOfDay.fromDateTime(doseDateTime(start, previous));
+    final time = await showTimePicker(context: context, initialTime: initial);
+    if (time == null || !mounted) return;
+    final value =
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    if (value == previous) return;
+    if (times.contains(value)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr('Time already added'))));
+      return;
+    }
+    setState(() {
+      if (previous != null) times.remove(previous);
+      times.add(value);
+      times.sort();
+    });
+  }
+
+  Future<void> save() async {
+    FocusScope.of(context).unfocus();
+    final errors = form.currentState!.validateGranularly();
+    if (errors.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && errors.first.mounted) {
+          Scrollable.ensureVisible(errors.first.context, alignment: .15);
+        }
+      });
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      await ref.read(repoProvider).addMedicine(
+          patient: patient,
+          name: name.text,
+          dose: dose.text,
+          quantity: parseAmount(quantity.text)!,
+          unit: unit.text,
+          stock: parseAmount(stock.text)!,
+          low: parseAmount(low.text)!,
+          start: start,
+          end: end,
+          frequency: frequency,
+          times: [...times],
+          instructions: notes.text);
+      if (!mounted) return;
+      await ref.read(diaryProvider.notifier).refresh();
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context
+                .tr('Action failed. Check the input or device settings.'))));
+        setState(() => saving = false);
+      }
+    }
+  }
+
+  Widget field(String label, TextEditingController controller,
+      {bool numeric = false, String? suffix}) {
+    final t = context.tr;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: TextFormField(
+        controller: controller,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        keyboardType: numeric
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.text,
+        textInputAction: controller == low || controller == notes
+            ? TextInputAction.done
+            : TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: t(label),
+          suffixText: suffix,
+        ),
+        validator: (value) {
+          if (controller == notes) return null;
+          if (value == null || value.trim().isEmpty) return t('Required');
+          if (numeric) {
+            final n = parseAmount(value);
+            if (n == null || !n.isFinite) return t('Enter a valid value');
+            if (controller == quantity && n <= 0) {
+              return t('Enter a number above zero');
+            }
+            if (n < 0) return t('Use zero or more');
+          }
+          return null;
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    // Refresh the date when the diary resumes or moves to a new day.
+    ref.watch(diaryProvider.select((state) => state.revision));
+    final local = MaterialLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Add medicine'))),
+      bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Center(
+                heightFactor: 1,
+                child: SizedBox(
+                  width: 648,
+                  child: FilledButton.icon(
+                      onPressed: saving ? null : save,
+                      icon: saving
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.check_rounded),
+                      label: Text(t('Save'))),
+                )),
+          )),
+      body: SafeArea(
+          bottom: false,
+          child: Center(
+              child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Form(
+                  key: form,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.patientName != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(children: [
+                              const Icon(Icons.person_outline_rounded,
+                                  color: teal),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: Text(
+                                      '${t('Patient')} · ${widget.patientName}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge)),
+                            ]),
+                          ),
+                        Panel(
+                            child: Column(children: [
+                          SectionTitle(t('Medicine details'),
+                              icon: Icons.medication_outlined),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(t(diaryNotice),
+                                style: const TextStyle(color: muted)),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(children: [
+                              const Icon(Icons.event_outlined,
+                                  color: teal, size: 19),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: Text(
+                                      "${t('Date added')} · ${local.formatShortDate(DateTime.now())}",
+                                      style: const TextStyle(color: muted))),
+                            ]),
+                          ),
+                          field('Medicine name', name),
+                          field('Dose instructions', dose),
+                          field('Notes', notes),
+                        ])),
+                        Panel(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              SectionTitle(t('Schedule'),
+                                  icon: Icons.calendar_month_outlined),
+                              for (final isStart in [true, false])
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                      t(isStart ? 'Start date' : 'End date')),
+                                  subtitle: Text(isStart
+                                      ? local.formatShortDate(start)
+                                      : end == null
+                                          ? t('No end date')
+                                          : local.formatShortDate(end!)),
+                                  onTap: () => date(isStart),
+                                  trailing: !isStart && end != null
+                                      ? IconButton(
+                                          tooltip: t('Remove'),
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () =>
+                                              setState(() => end = null))
+                                      : const Icon(Icons.chevron_right_rounded),
+                                ),
+                              const Divider(),
+                              const SizedBox(height: 16),
+                              Text(t('Frequency'),
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 6),
+                              Wrap(spacing: 8, children: [
+                                for (final f in [
+                                  'Daily',
+                                  'Alternate days',
+                                  'Weekly'
+                                ])
+                                  ChoiceChip(
+                                      label: Text(t(f)),
+                                      selected: frequency == f,
+                                      selectedColor: mint,
+                                      onSelected: (_) =>
+                                          setState(() => frequency = f)),
+                              ]),
+                              const SizedBox(height: 16),
+                              Text(t('Reminder times'),
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 4),
+                              for (final time in times)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.schedule_rounded,
+                                      color: teal),
+                                  title: Text(displayTime(context, time)),
+                                  onTap: () => pickTime(time),
+                                  trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                            tooltip: t('Edit time'),
+                                            icon:
+                                                const Icon(Icons.edit_outlined),
+                                            onPressed: () => pickTime(time)),
+                                        if (times.length > 1)
+                                          IconButton(
+                                              tooltip: t('Remove'),
+                                              onPressed: () => setState(
+                                                  () => times.remove(time)),
+                                              icon: const Icon(
+                                                  Icons.remove_circle_outline)),
+                                      ]),
+                                ),
+                              if (times.length < 24)
+                                OutlinedButton.icon(
+                                    onPressed: () => pickTime(),
+                                    icon: const Icon(Icons.add),
+                                    label: Text(t('Add time'))),
+                            ])),
+                        Panel(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                              SectionTitle(t('Qty'),
+                                  icon: Icons.inventory_2_outlined),
+                              Text(t('Medicine type'),
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 6),
+                              Wrap(spacing: 8, runSpacing: 4, children: [
+                                for (final type in _medicineTypes)
+                                  ChoiceChip(
+                                    label: Text(t(type)),
+                                    selected: medicineType == type,
+                                    selectedColor: mint,
+                                    onSelected: (_) => selectType(type),
+                                  ),
+                              ]),
+                              const SizedBox(height: 8),
+                              field('Units per dose', quantity,
+                                  numeric: true,
+                                  suffix: _isCustomUnit ? null : unit.text),
+                              if (_isCustomUnit) field('Unit', unit),
+                              field('Qty', stock,
+                                  numeric: true,
+                                  suffix: _isCustomUnit ? null : unit.text),
+                              field('Low Qty alert at', low,
+                                  numeric: true,
+                                  suffix: _isCustomUnit ? null : unit.text),
+                            ])),
+                      ])),
+            ),
+          ))),
+    );
+  }
+}

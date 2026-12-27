@@ -1,0 +1,5 @@
+# Copy to android/key.properties privately. Use / in absolute Windows paths.
+storeFile=C:/private/aushadh-mitra-upload.p12
+storePassword=
+keyAlias=upload
+keyPassword=

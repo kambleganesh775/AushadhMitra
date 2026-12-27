@@ -1,0 +1,312 @@
+import 'dart:convert';
+import 'package:drift/drift.dart';
+import 'database.dart';
+import 'schedule.dart';
+
+typedef Data = Map<String, dynamic>;
+
+class Repository {
+  final AppDatabase db;
+  Repository(this.db);
+
+  List<Variable> _vars(List<Object> args) => args.map((v) {
+    if (v is int) return Variable<int>(v);
+    if (v is double) return Variable<double>(v);
+    return Variable<String>(v as String);
+  }).toList();
+
+  Future<List<Data>> query(String sql, [List<Object> args = const []]) async =>
+      (await db.customSelect(sql, variables: _vars(args)).get())
+          .map((r) => r.data).toList();
+
+  Future<List<Data>> patients() => query('SELECT * FROM patients ORDER BY id');
+  Future<List<Data>> medicines([int? patient]) => patient == null
+      ? query('SELECT * FROM medicines ORDER BY id')
+      : query('SELECT * FROM medicines WHERE patient=? ORDER BY id', [patient]);
+
+  Future<List<Data>> inventory(int patient) => query('''
+    SELECT m.*, r.day AS restock_day, r.amount AS restock_amount
+    FROM medicines AS m
+    LEFT JOIN restocks AS r ON r.id = (
+      SELECT id FROM restocks WHERE medicine = m.id ORDER BY id DESC LIMIT 1
+    )
+    WHERE m.patient = ? ORDER BY m.id
+  ''', [patient]);
+
+  Future<List<Data>> restocksFor(int medicine) => query(
+    'SELECT * FROM restocks WHERE medicine=? ORDER BY id DESC', [medicine]);
+
+  Future<void> addPatient(String name) async {
+    if (name.trim().isEmpty) throw ArgumentError('Name required');
+    await db.customStatement('INSERT INTO patients(name) VALUES (?)', [name.trim()]);
+  }
+
+  Future<void> addMedicine({
+    required int patient, required String name, required String dose,
+    required double quantity, required String unit, required double stock,
+    required double low, required DateTime start, DateTime? end,
+    required String frequency, required List<String> times, String instructions = '',
+  }) async {
+    if (name.trim().isEmpty || dose.trim().isEmpty || unit.trim().isEmpty ||
+        !quantity.isFinite || quantity <= 0 || !stock.isFinite || stock < 0 ||
+        !low.isFinite || low < 0 || (end != null && dayDistance(start, end) < 0) ||
+        !['Daily', 'Alternate days', 'Weekly'].contains(frequency) ||
+        times.isEmpty || times.length > 24 || times.toSet().length != times.length ||
+        times.any((t) => !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(t))) {
+      throw ArgumentError('Invalid medicine');
+    }
+    final sorted = [...times]..sort();
+    await db.customStatement(
+      'INSERT INTO medicines(patient,name,dose,quantity,unit,stock,low,start,end,frequency,times,instructions,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      [patient, name.trim(), dose.trim(), quantity, unit.trim(), stock, low,
+        dayKey(start), end == null ? null : dayKey(end), frequency, jsonEncode(sorted),
+        instructions.trim(), dayKey(DateTime.now())],
+    );
+    await ensureToday();
+  }
+
+  Future<void> ensureToday() async {
+    final today = localDay(DateTime.now());
+    await db.transaction(() async {
+      for (final m in await medicines()) {
+        final start = DateTime.parse(m['start'] as String);
+        final created = DateTime.parse(m['created'] as String);
+        final end = m['end'] == null ? null : DateTime.parse(m['end'] as String);
+        var day = dayDistance(start, created) > 0 ? created : start;
+        final watermark = m['generated_until'] as String?;
+        if (watermark != null) {
+          final w = DateTime.parse(watermark);
+          final next = DateTime(w.year, w.month, w.day + 1);
+          if (dayDistance(day, next) > 0) day = next;
+        }
+        while (dayDistance(day, today) >= 0 &&
+            (end == null || dayDistance(day, end) >= 0)) {
+          if (occurs(day: day, start: start, created: created, end: end,
+              frequency: m['frequency'] as String)) {
+            for (final time in (jsonDecode(m['times'] as String) as List).cast<String>()) {
+              final due = doseDateTime(day, time).millisecondsSinceEpoch;
+              if (m['archived_at'] != null && due >= (m['archived_at'] as int)) continue;
+              await db.customStatement(
+                'INSERT OR IGNORE INTO doses(dose_key,medicine,patient,name,label,quantity,unit,due,day,time) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                ['${m['id']}|${dayKey(day)}|$time', m['id'], m['patient'], m['name'],
+                  m['dose'], m['quantity'], m['unit'], due, dayKey(day), time],
+              );
+            }
+          }
+          await db.customStatement('UPDATE medicines SET generated_until=? WHERE id=?', [dayKey(day), m['id']]);
+          day = DateTime(day.year, day.month, day.day + 1);
+        }
+      }
+    });
+  }
+
+  Future<List<Data>> doses(int patient, DateTime day) => query(
+    'SELECT * FROM doses WHERE patient=? AND day=? ORDER BY due', [patient, dayKey(day)]);
+
+  Future<void> mark(String key, String status) async {
+    if (!['Pending', 'Taken', 'Skipped'].contains(status)) throw ArgumentError('Invalid status');
+    await db.transaction(() async {
+      final rows = await query('SELECT * FROM doses WHERE dose_key=?', [key]);
+      if (rows.isEmpty) return;
+      final d = rows.first;
+      if (d['status'] == status) return;
+      if (d['status'] != 'Pending' && status != 'Pending') {
+        throw StateError('Undo the previous record first');
+      }
+      if ((d['deducted'] as num) > 0) {
+        await db.customStatement('UPDATE medicines SET stock=stock+? WHERE id=?',
+            [d['deducted'], d['medicine']]);
+      }
+      double deducted = 0;
+      if (status == 'Taken') {
+        final m = (await query('SELECT stock FROM medicines WHERE id=?', [d['medicine'] as int])).first;
+        final stock = (m['stock'] as num).toDouble();
+        final qty = (d['quantity'] as num).toDouble();
+        deducted = stock < qty ? stock : qty;
+        if (deducted < 0) deducted = 0;
+        await db.customStatement('UPDATE medicines SET stock=stock-? WHERE id=?', [deducted, d['medicine']]);
+      }
+      await db.customStatement('UPDATE doses SET status=?,taken_at=?,deducted=? WHERE dose_key=?',
+        [status, status == 'Taken' ? DateTime.now().millisecondsSinceEpoch : null, deducted, key]);
+    });
+  }
+
+  Future<void> stock(int id, double value, {required bool replace}) async {
+    if (!value.isFinite || value < 0 || (!replace && value == 0)) throw ArgumentError('Invalid stock');
+    await db.transaction(() async {
+      final changed = await db.customUpdate(
+        replace
+            ? 'UPDATE medicines SET stock=? WHERE id=? AND archived_at IS NULL'
+            : 'UPDATE medicines SET stock=stock+? WHERE id=? AND archived_at IS NULL AND stock<=?',
+        variables: _vars([value, id, if (!replace) double.maxFinite - value]),
+      );
+      if (changed != 1) throw StateError('Cannot update medicine quantity');
+      // Editing the total is a correction, not a delivery.
+      if (!replace) {
+        await db.customStatement(
+          'INSERT INTO restocks(medicine,day,amount) VALUES (?,?,?)',
+          [id, dayKey(DateTime.now()), value],
+        );
+      }
+    });
+  }
+
+  Future<void> clearDiary() => db.transaction(() async {
+    for (final table in ['restocks', 'doses', 'medicines', 'patients']) {
+      await db.customStatement('DELETE FROM $table');
+    }
+    // Keep medicine IDs monotonic so old notification payloads cannot be reused.
+    await db.customStatement("INSERT INTO patients(id,name) VALUES (1,'My profile')");
+  });
+
+  Future<void> archive(int id) async {
+    await ensureToday();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction(() async {
+      await db.customStatement('UPDATE medicines SET archived_at=? WHERE id=? AND archived_at IS NULL', [now, id]);
+      await db.customStatement("DELETE FROM doses WHERE medicine=? AND status='Pending' AND due>=?", [id, now]);
+    });
+  }
+
+  // Future notification candidates are calculated without writing future intake records.
+  Future<List<Data>> upcoming({int days = 14, int limit = 48}) async {
+    final now = DateTime.now();
+    final candidates = <Data>[];
+    for (final m in await medicines()) {
+      if (m['archived_at'] != null) continue;
+      final start = DateTime.parse(m['start'] as String);
+      final created = DateTime.parse(m['created'] as String);
+      final end = m['end'] == null ? null : DateTime.parse(m['end'] as String);
+      final times = (jsonDecode(m['times'] as String) as List).cast<String>();
+      final today = localDay(now);
+      final base = dayDistance(today, start) > 0 ? localDay(start) : today;
+      for (var i = 0; i < days; i++) {
+        final day = DateTime(base.year, base.month, base.day + i);
+        if (!occurs(day: day, start: start, created: created, end: end,
+            frequency: m['frequency'] as String)) {
+          continue;
+        }
+        for (final t in times) {
+          final due = doseDateTime(day, t);
+          if (!due.isAfter(now)) continue;
+          final key = '${m['id']}|${dayKey(day)}|$t';
+          final existing = await query('SELECT status FROM doses WHERE dose_key=?', [key]);
+          if (existing.isNotEmpty && existing.first['status'] != 'Pending') continue;
+          candidates.add({'key': key, 'name': m['name'],
+            'label': m['dose'], 'due': due.millisecondsSinceEpoch});
+        }
+      }
+    }
+    candidates.sort((a, b) => (a['due'] as int).compareTo(b['due'] as int));
+    return candidates.take(limit).toList();
+  }
+
+  static const columns = <String, List<String>>{
+    'patients': ['id', 'name'],
+    'medicines': ['id','patient','name','dose','quantity','unit','stock','low','start','end',
+      'frequency','times','instructions','created','archived_at','generated_until'],
+    'restocks': ['id', 'medicine', 'day', 'amount'],
+    'doses': ['dose_key','medicine','patient','name','label','quantity','unit','due','day',
+      'time','status','taken_at','deducted'],
+  };
+
+  Future<Map<String, dynamic>> exportData() async => db.transaction(() async {
+    final result = <String, dynamic>{'version': 2};
+    for (final table in columns.keys) {
+      result[table] = await query('SELECT * FROM $table');
+    }
+    return result;
+  });
+
+  Future<void> restoreData(Map<String, dynamic> data) async {
+    if (data['version'] == 1) {
+      // Older backups have quantities but no record of individual refills.
+      data = {...data, 'restocks': const []};
+    } else if (data['version'] != 2) {
+      throw FormatException('Unsupported backup');
+    }
+    for (final entry in columns.entries) {
+      final rows = data[entry.key];
+      if (rows is! List || rows.length > 100000) throw FormatException('Invalid table');
+      for (final raw in rows) {
+        if (raw is! Map || entry.value.any((c) => !raw.containsKey(c))) {
+          throw FormatException('Invalid row');
+        }
+        if (entry.key == 'patients' &&
+            (raw['id'] is! int || raw['id'] <= 0 || raw['name'] is! String ||
+             (raw['name'] as String).trim().isEmpty)) {
+          throw FormatException('Invalid patient');
+        }
+        if (entry.key == 'medicines') {
+          if (raw['id'] is! int || raw['patient'] is! int ||
+              raw['quantity'] is! num || raw['stock'] is! num || raw['low'] is! num ||
+              !(raw['quantity'] as num).isFinite || !(raw['stock'] as num).isFinite ||
+              !(raw['low'] as num).isFinite) {
+            throw FormatException('Invalid medicine values');
+          }
+          final start = DateTime.parse(raw['start'] as String);
+          final created = DateTime.parse(raw['created'] as String);
+          if (start.year < 1970 || created.year < 1970 || created.isAfter(DateTime.now()) ||
+              raw['name'] is! String || raw['dose'] is! String || raw['unit'] is! String ||
+              raw['instructions'] is! String) {
+            throw FormatException('Invalid medicine fields');
+          }
+          if (raw['end'] != null && dayDistance(start, DateTime.parse(raw['end'] as String)) < 0) {
+            throw FormatException('Invalid end date');
+          }
+          if (raw['generated_until'] != null) DateTime.parse(raw['generated_until'] as String);
+          if (!['Daily','Alternate days','Weekly'].contains(raw['frequency']) ||
+              (raw['quantity'] as num) <= 0 || (raw['stock'] as num) < 0 ||
+              (raw['low'] as num) < 0) {
+            throw FormatException('Invalid medicine');
+          }
+          final times = jsonDecode(raw['times'] as String);
+          if (times is! List || times.isEmpty || times.length > 24 ||
+              times.any((t) => t is! String || !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(t))) {
+            throw FormatException('Invalid times');
+          }
+        }
+        if (entry.key == 'restocks') {
+          final amount = raw['amount'];
+          final day = raw['day'];
+          final date = day is String ? DateTime.tryParse(day) : null;
+          if (raw['id'] is! int || raw['id'] <= 0 || raw['medicine'] is! int ||
+              amount is! num || !amount.isFinite || amount <= 0 ||
+              date == null || dayKey(date) != day) {
+            throw FormatException('Invalid restock');
+          }
+        }
+        if (entry.key == 'doses') {
+          if (!['Pending','Taken','Skipped'].contains(raw['status']) ||
+              raw['dose_key'] is! String || raw['medicine'] is! int || raw['patient'] is! int ||
+              raw['name'] is! String || raw['label'] is! String || raw['unit'] is! String ||
+              raw['due'] is! int || raw['quantity'] is! num || raw['deducted'] is! num ||
+              !(raw['quantity'] as num).isFinite || (raw['quantity'] as num) <= 0 ||
+              !(raw['deducted'] as num).isFinite || (raw['deducted'] as num) < 0 ||
+              (raw['deducted'] as num) > (raw['quantity'] as num) ||
+              (raw['taken_at'] != null && raw['taken_at'] is! int) ||
+              raw['day'] is! String || raw['time'] is! String ||
+              !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(raw['time'] as String)) {
+            throw FormatException('Invalid dose');
+          }
+          DateTime.parse(raw['day'] as String);
+        }
+      }
+    }
+    if ((data['patients'] as List).isEmpty) throw FormatException('No patients');
+    await db.transaction(() async {
+      for (final table in ['restocks','doses','medicines','patients']) {
+        await db.customStatement('DELETE FROM $table');
+      }
+      for (final entry in columns.entries) {
+        final names = entry.value;
+        for (final row in data[entry.key] as List) {
+          await db.customStatement(
+            'INSERT INTO ${entry.key}(${names.join(',')}) VALUES (${List.filled(names.length, '?').join(',')})',
+            [for (final name in names) row[name]],
+          );
+        }
+      }
+    });
+  }
+}

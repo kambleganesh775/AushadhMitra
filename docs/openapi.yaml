@@ -1,0 +1,413 @@
+openapi: 3.1.0
+info:
+  title: Aushadh Mitra Flutter Proposed Local Adapter
+  version: 0.1.0
+  description: >
+    Optional future device-local adapter. This contract is a design proposal.
+    The current Android app has no HTTP server or listening socket.
+    All operations require patient authorization in an adapter implementation.
+x-implementation-status: proposed
+security:
+  - localToken: []
+paths:
+  /patients:
+    get:
+      operationId: listPatients
+      summary: List authorized patient profiles
+      responses:
+        '200':
+          description: Authorized profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Patient'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createPatient
+      summary: Add a patient profile if authorized
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientInput'
+      responses:
+        '201':
+          description: Created profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/medicines:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+    get:
+      operationId: listMedicines
+      summary: List medicines including archived records
+      responses:
+        '200':
+          description: Medicine list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createMedicine
+      summary: Create a prescribed schedule and refresh reminders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicineInput'
+      responses:
+        '201':
+          description: Created medicine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/medicines/{medicineId}:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+      - $ref: '#/components/parameters/MedicineId'
+    patch:
+      operationId: updateMedicineDetails
+      summary: Update details and future pending dose snapshots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicineDetails'
+      responses:
+        '200':
+          description: Updated medicine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/medicines/{medicineId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+      - $ref: '#/components/parameters/MedicineId'
+    post:
+      operationId: archiveMedicine
+      summary: Stop future reminders while keeping history
+      responses:
+        '200':
+          description: Archived medicine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/medicines/{medicineId}/stock:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+      - $ref: '#/components/parameters/MedicineId'
+    put:
+      operationId: correctStock
+      summary: Set the verified stock count
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stock]
+              properties:
+                stock:
+                  type: number
+                  minimum: 0
+      responses:
+        '200':
+          description: Updated medicine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: refillStock
+      summary: Add stock in the medicine's stock unit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+      responses:
+        '200':
+          description: Updated medicine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medicine'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/doses:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+    get:
+      operationId: listDoses
+      summary: List materialized doses for a date
+      parameters:
+        - name: day
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Dose records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dose'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/doses/{doseKey}/mark:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+      - $ref: '#/components/parameters/DoseKey'
+    post:
+      operationId: markDose
+      summary: Record intake or skip a pending dose
+      description: Repeating the same mark returns the current dose. Undo a conflicting mark first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [Taken, Skipped]
+      responses:
+        '200':
+          description: Current dose state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dose'
+        default:
+          $ref: '#/components/responses/Error'
+  /patients/{patientId}/doses/{doseKey}/undo:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+      - $ref: '#/components/parameters/DoseKey'
+    post:
+      operationId: undoDose
+      summary: Return a recorded dose to Pending and restore deducted stock
+      responses:
+        '200':
+          description: Current dose state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dose'
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    localToken:
+      type: http
+      scheme: bearer
+      description: Proposed short-lived device-local token with patient authorization.
+  parameters:
+    PatientId:
+      name: patientId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    MedicineId:
+      name: medicineId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    DoseKey:
+      name: doseKey
+      in: path
+      required: true
+      description: Opaque URL-encoded dose key
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    Error:
+      description: Invalid input 400, unauthorized 401, forbidden 403, not found 404 or conflicting state 409
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    PatientInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Patient:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    MedicineDetails:
+      type: object
+      required: [name, dose, quantity, instructions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        dose:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Stock units consumed per dose
+        instructions:
+          type: string
+      additionalProperties: false
+    MedicineInput:
+      type: object
+      required: [name, dose, quantity, unit, stock, low, start, frequency, times, instructions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        dose:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+          minLength: 1
+        stock:
+          type: number
+          minimum: 0
+        low:
+          type: number
+          minimum: 0
+        start:
+          type: string
+          format: date
+        end:
+          type: [string, 'null']
+          format: date
+        frequency:
+          type: string
+          enum: [Daily, Alternate days, Weekly]
+        times:
+          type: array
+          minItems: 1
+          maxItems: 24
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        instructions:
+          type: string
+    Medicine:
+      allOf:
+        - $ref: '#/components/schemas/MedicineInput'
+        - type: object
+          required: [id, patient, created, archivedAt]
+          properties:
+            id:
+              type: integer
+              format: int64
+            patient:
+              type: integer
+              format: int64
+            created:
+              type: string
+              format: date
+            archivedAt:
+              type: [integer, 'null']
+              description: Epoch milliseconds
+    Dose:
+      type: object
+      required: [key, medicine, patient, name, label, quantity, unit, due, day, time, status, takenAt]
+      properties:
+        key:
+          type: string
+        medicine:
+          type: integer
+          format: int64
+        patient:
+          type: integer
+          format: int64
+        name:
+          type: string
+        label:
+          type: string
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+        due:
+          type: integer
+          format: int64
+          description: Epoch milliseconds
+        day:
+          type: string
+          format: date
+        time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        status:
+          type: string
+          enum: [Pending, Taken, Skipped]
+        takenAt:
+          type: [integer, 'null']
+          format: int64
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
