@@ -18,20 +18,20 @@ const translations = <String, Map<String, String>>{
     'Profiles, medicines, notes, schedules, dose history and Qty changes stay in this app on your device. They power your diary and reminders. Preferences are saved locally. The local database has no separate password. Use a device lock to protect it.':
         'प्रोफाइल, औषधे, टिपा, वेळापत्रक, डोस आणि प्रमाणातील बदल या फोनवरील ॲपमध्ये राहतात. त्यांचा वापर डायरी आणि स्मरणसूचनांसाठी होतो. सेटिंग्ज इथेच जतन होतात. नोंदींना वेगळा पासवर्ड नाही. फोनला लॉक लावा.',
     'Sharing and backups': 'माहिती वाटप आणि बॅकअप',
-    'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, the selected provider receives a password-encrypted file for all profiles. Google Drive handles its own storage and sync. Only files you choose are opened. Keep the password safe. It cannot be recovered.':
-        'तुमची डायरी विकसकाकडे पाठवली जात नाही. जाहिराती किंवा वापराचे विश्लेषण नाही. बॅकअप घेताना निवडलेल्या सेवेकडे सर्व प्रोफाइलची पासवर्डने सुरक्षित केलेली फाइल जाते. Google Drive फाइल साठवते आणि सिंक करते. फक्त तुम्ही निवडलेली फाइल उघडली जाते. पासवर्ड जपून ठेवा. तो परत मिळवता येत नाही.',
+    'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, a password-encrypted file for all profiles is saved to the location you choose on your device. Only files you choose are opened. Keep the password safe. It cannot be recovered.':
+        'तुमची डायरी विकसकाकडे पाठवली जात नाही. जाहिराती किंवा वापराचे विश्लेषण नाही. बॅकअप घेताना सर्व प्रोफाइलची पासवर्डने सुरक्षित केलेली फाइल तुम्ही निवडलेल्या फोनवरील ठिकाणी जतन होते. फक्त तुम्ही निवडलेली फाइल उघडली जाते. पासवर्ड जपून ठेवा. तो परत मिळवता येत नाही.',
     'Reminder privacy': 'स्मरणसूचनांची गोपनीयता',
     'The phone uses local time, notification access and optional alarm access to schedule alerts. Alerts can appear on the lock screen. They omit names and dose instructions. You can turn them off in Settings.':
         'स्मरणसूचनांसाठी फोनची स्थानिक वेळ, सूचनांची परवानगी आणि ऐच्छिक अलार्म परवानगी वापरली जाते. लॉक स्क्रीनवर सूचना दिसू शकतात. त्यात नावे आणि डोसच्या सूचना दिसत नाहीत. सेटिंग्जमधून त्या बंद करता येतात.',
     'Keeping and deleting records': 'नोंदी जतन करणे आणि पुसणे',
-    'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in Drive or your file manager.':
-        'बॅकअप परत आणून नोंदी बदलेपर्यंत, सेटिंग्जमधून डायरी पुसून टाकेपर्यंत किंवा ॲप काढेपर्यंत नोंदी राहतात. औषध बंद केल्यावर इतिहास राहतो. बॅकअपच्या फाइल्स Drive किंवा फाइल मॅनेजरमधून स्वतंत्रपणे पुसा.',
+    'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in your file manager.':
+        'बॅकअप परत आणून नोंदी बदलेपर्यंत, सेटिंग्जमधून डायरी पुसून टाकेपर्यंत किंवा ॲप काढेपर्यंत नोंदी राहतात. औषध बंद केल्यावर इतिहास राहतो. बॅकअपच्या फाइल्स फाइल मॅनेजरमधून स्वतंत्रपणे पुसा.',
     'Email is optional. Send only what is needed for support. Please leave out medicine details, passwords and backup files.':
         'मदतीसाठी आवश्यक तेवढीच माहिती ईमेल करा. औषधांची माहिती, पासवर्ड किंवा बॅकअप पाठवू नका.',
     'Delete diary': 'डायरी पुसा',
     'Delete all profiles and records?': 'सर्व प्रोफाइल आणि नोंदी पुसायच्या?',
-    'This permanently removes every profile, medicine, dose, restock and reminder from this device. Files saved in Drive or on your phone are kept. Save a backup first if you need these records.':
-        'या फोनवरील सर्व प्रोफाइल, औषधे, डोस, भरलेल्या साठ्याच्या नोंदी आणि स्मरणसूचना कायमच्या पुसल्या जातील. Drive किंवा फोनवरील बॅकअप फाइल्स राहतील. नोंदी हव्या असल्यास आधी बॅकअप घ्या.',
+    'This permanently removes every profile, medicine, dose, restock and reminder from this device. Backup files saved separately on your phone are kept. Save a backup first if you need these records.':
+        'या फोनवरील सर्व प्रोफाइल, औषधे, डोस, भरलेल्या साठ्याच्या नोंदी आणि स्मरणसूचना कायमच्या पुसल्या जातील. फोनवर स्वतंत्रपणे जतन केलेल्या बॅकअप फाइल्स राहतील. नोंदी हव्या असल्यास आधी बॅकअप घ्या.',
     'I understand this cannot be undone.':
         'हा बदल पूर्ववत करता येणार नाही हे मला समजले.',
     'Diary deleted': 'डायरी पुसली',
@@ -52,9 +52,6 @@ const translations = <String, Map<String, String>>{
     'Restock history': 'साठा भरल्याच्या नोंदी',
     'Qty to add': 'जमा करायचे प्रमाण',
     'New total': 'नवीन एकूण प्रमाण',
-    'Google Drive or device': 'Google Drive किंवा फोन',
-    'Choose Google Drive in the file picker. If it is missing, sign in to the Drive app first.':
-        'फाइल निवडताना Google Drive निवडा. तो पर्याय दिसत नसल्यास आधी Drive ॲपमध्ये साइन इन करा.',
     'Keep this password. You will need it to restore your records.':
         'हा पासवर्ड जपून ठेवा. नोंदी परत आणण्यासाठी तो लागेल.',
     'Choose location': 'ठिकाण निवडा',
@@ -194,20 +191,20 @@ const translations = <String, Map<String, String>>{
     'Profiles, medicines, notes, schedules, dose history and Qty changes stay in this app on your device. They power your diary and reminders. Preferences are saved locally. The local database has no separate password. Use a device lock to protect it.':
         'प्रोफ़ाइल, दवाएँ, नोट्स, समय, खुराक और मात्रा के बदलाव इसी डिवाइस पर ऐप में रहते हैं। इनका उपयोग डायरी और रिमाइंडर के लिए होता है। सेटिंग्स यहीं रहती हैं। रिकॉर्ड का अलग पासवर्ड नहीं है। डिवाइस लॉक का उपयोग करें।',
     'Sharing and backups': 'जानकारी साझा करना और बैकअप',
-    'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, the selected provider receives a password-encrypted file for all profiles. Google Drive handles its own storage and sync. Only files you choose are opened. Keep the password safe. It cannot be recovered.':
-        'आपकी डायरी डेवलपर को नहीं भेजी जाती। कोई विज्ञापन या उपयोग विश्लेषण नहीं है। बैकअप लेने पर चुनी गई सेवा को सभी प्रोफ़ाइल की पासवर्ड से सुरक्षित फ़ाइल मिलती है। Google Drive फ़ाइल रखता और सिंक करता है। सिर्फ़ आपकी चुनी हुई फ़ाइल खोली जाती है। पासवर्ड सुरक्षित रखें। इसे वापस नहीं पाया जा सकता।',
+    'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, a password-encrypted file for all profiles is saved to the location you choose on your device. Only files you choose are opened. Keep the password safe. It cannot be recovered.':
+        'आपकी डायरी डेवलपर को नहीं भेजी जाती। कोई विज्ञापन या उपयोग विश्लेषण नहीं है। बैकअप लेने पर सभी प्रोफ़ाइल की पासवर्ड से सुरक्षित फ़ाइल फ़ोन पर आपके चुने हुए स्थान पर सहेजी जाती है। सिर्फ़ आपकी चुनी हुई फ़ाइल खोली जाती है। पासवर्ड सुरक्षित रखें। इसे वापस नहीं पाया जा सकता।',
     'Reminder privacy': 'रिमाइंडर की गोपनीयता',
     'The phone uses local time, notification access and optional alarm access to schedule alerts. Alerts can appear on the lock screen. They omit names and dose instructions. You can turn them off in Settings.':
         'अलर्ट के लिए फ़ोन का स्थानीय समय, सूचना और वैकल्पिक अलार्म अनुमति उपयोग होती है। लॉक स्क्रीन पर अलर्ट दिख सकते हैं। इनमें नाम और खुराक के निर्देश नहीं होते। सेटिंग्स से इन्हें बंद कर सकते हैं।',
     'Keeping and deleting records': 'रिकॉर्ड रखना और मिटाना',
-    'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in Drive or your file manager.':
-        'बैकअप वापस लाकर रिकॉर्ड बदलने, सेटिंग्स से डायरी मिटाने या ऐप हटाने तक रिकॉर्ड रहते हैं। दवा बंद करने पर इतिहास रहता है। बैकअप फ़ाइलें Drive या फ़ाइल मैनेजर से अलग से हटाएँ।',
+    'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in your file manager.':
+        'बैकअप वापस लाकर रिकॉर्ड बदलने, सेटिंग्स से डायरी मिटाने या ऐप हटाने तक रिकॉर्ड रहते हैं। दवा बंद करने पर इतिहास रहता है। बैकअप फ़ाइलें फ़ाइल मैनेजर से अलग से हटाएँ।',
     'Email is optional. Send only what is needed for support. Please leave out medicine details, passwords and backup files.':
         'ईमेल में सिर्फ़ सहायता के लिए ज़रूरी जानकारी भेजें। दवाओं का विवरण, पासवर्ड या बैकअप न भेजें।',
     'Delete diary': 'डायरी मिटाएँ',
     'Delete all profiles and records?': 'सभी प्रोफ़ाइल और रिकॉर्ड मिटाएँ?',
-    'This permanently removes every profile, medicine, dose, restock and reminder from this device. Files saved in Drive or on your phone are kept. Save a backup first if you need these records.':
-        'इस डिवाइस की सभी प्रोफ़ाइल, दवाएँ, खुराक, रीस्टॉक और रिमाइंडर हमेशा के लिए मिट जाएँगे। Drive या फ़ोन पर रखी बैकअप फ़ाइलें रहेंगी। रिकॉर्ड रखने के लिए पहले बैकअप लें।',
+    'This permanently removes every profile, medicine, dose, restock and reminder from this device. Backup files saved separately on your phone are kept. Save a backup first if you need these records.':
+        'इस डिवाइस की सभी प्रोफ़ाइल, दवाएँ, खुराक, रीस्टॉक और रिमाइंडर हमेशा के लिए मिट जाएँगे। फ़ोन पर अलग से रखी बैकअप फ़ाइलें रहेंगी। रिकॉर्ड रखने के लिए पहले बैकअप लें।',
     'I understand this cannot be undone.':
         'मैं समझता हूँ कि इसे वापस नहीं किया जा सकता।',
     'Diary deleted': 'डायरी मिटा दी गई',
@@ -227,9 +224,6 @@ const translations = <String, Map<String, String>>{
     'Restock history': 'स्टॉक भरने का इतिहास',
     'Qty to add': 'जोड़ने की मात्रा',
     'New total': 'नई कुल मात्रा',
-    'Google Drive or device': 'Google Drive या फ़ोन',
-    'Choose Google Drive in the file picker. If it is missing, sign in to the Drive app first.':
-        'फ़ाइल चुनते समय Google Drive चुनें। यह विकल्प न दिखे तो पहले Drive ऐप में साइन इन करें।',
     'Keep this password. You will need it to restore your records.':
         'यह पासवर्ड संभाल कर रखें। रिकॉर्ड वापस लाने के लिए इसकी ज़रूरत पड़ेगी।',
     'Choose location': 'स्थान चुनें',

@@ -81,9 +81,9 @@ class MainActivity : FlutterActivity() {
                 val action = if (saving) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT
                 val picker = Intent(action).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    // Drive can report an existing .ambackup as JSON, text or binary.
+                    // Existing .ambackup files may be reported as JSON, text or binary.
                     type = if (saving) "application/octet-stream" else "*/*"
-                    putExtra(Intent.EXTRA_LOCAL_ONLY, false)
+                    putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                     if (saving) putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         lastDocument?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
@@ -116,7 +116,7 @@ class MainActivity : FlutterActivity() {
             return
         }
 
-        // Cloud providers can block on download or upload. Only open the selected URI.
+        // Perform document I/O off the UI thread. Only open the selected URI.
         thread(name = "backup-document") {
             try {
                 val response: Any = if (request.export != null) {

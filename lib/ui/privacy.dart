@@ -45,7 +45,7 @@ class PrivacyPage extends StatelessWidget {
     (
       Icons.cloud_outlined,
       'Sharing and backups',
-      'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, the selected provider receives a password-encrypted file for all profiles. Google Drive handles its own storage and sync. Only files you choose are opened. Keep the password safe. It cannot be recovered.'
+      'Your diary is not sent to the developer. There are no ads or analytics. When you save a backup, a password-encrypted file for all profiles is saved to the location you choose on your device. Only files you choose are opened. Keep the password safe. It cannot be recovered.'
     ),
     (
       Icons.notifications_outlined,
@@ -55,7 +55,7 @@ class PrivacyPage extends StatelessWidget {
     (
       Icons.delete_outline_rounded,
       'Keeping and deleting records',
-      'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in Drive or your file manager.'
+      'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in your file manager.'
     ),
     (
       Icons.info_outline_rounded,
@@ -117,7 +117,7 @@ class _DeleteDiaryDialogState extends State<DeleteDiaryDialog> {
       title: Text(t('Delete all profiles and records?')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(t(
-            'This permanently removes every profile, medicine, dose, restock and reminder from this device. Files saved in Drive or on your phone are kept. Save a backup first if you need these records.')),
+            'This permanently removes every profile, medicine, dose, restock and reminder from this device. Backup files saved separately on your phone are kept. Save a backup first if you need these records.')),
         const SizedBox(height: 12),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,

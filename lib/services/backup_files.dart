@@ -12,8 +12,8 @@ class BackupTooLarge implements Exception {
   const BackupTooLarge();
 }
 
-/// The system picker lets users choose Google Drive or local storage. We only
-/// pass encrypted bytes to the provider and never need the user's credentials.
+/// The system picker lets users save and open encrypted backups in local
+/// device storage.
 class BackupFiles {
   static const _android = MethodChannel('aushadh_mitra/backup_files');
   static const _limit = BackupService.maxFileBytes;
