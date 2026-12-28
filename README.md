@@ -8,6 +8,20 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
   - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
+## Screenshots
+
+![Aushadh Mitra overview](docs/ui/en/overview.png)
+
+| Today | Medicines | Add Medicine | History |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/ui/en/today.png" width="200" alt="Today screen" /> | <img src="docs/ui/en/medicines.png" width="200" alt="Medicines screen" /> | <img src="docs/ui/en/form.png" width="200" alt="Add medicine screen" /> | <img src="docs/ui/en/history.png" width="200" alt="History screen" /> |
+
+| First Launch | Restock | Settings | Encrypted Backup |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/ui/en/empty.png" width="200" alt="Empty diary screen" /> | <img src="docs/ui/en/restock.png" width="200" alt="Restock dialog" /> | <img src="docs/ui/en/settings.png" width="200" alt="Settings screen" /> | <img src="docs/ui/en/backup.png" width="200" alt="Encrypted backup dialog" /> |
+
+*Preview images are from the English interface; the app also supports Marathi (`मराठी`) and Hindi (`हिंदी`).*
+
 ## Features
 
 - **Multi-profile diary:** Switch between family/patient profiles from the header.
