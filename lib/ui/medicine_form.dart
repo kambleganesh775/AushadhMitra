@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/repository.dart';
 import '../data/schedule.dart';
 import '../services/controller.dart';
 import 'design.dart';
@@ -8,8 +11,9 @@ import 'strings.dart';
 import 'privacy.dart';
 
 class MedicineForm extends ConsumerStatefulWidget {
-  const MedicineForm({super.key, this.patientName});
+  const MedicineForm({super.key, this.patientName, this.existing});
   final String? patientName;
+  final Data? existing;
   @override
   ConsumerState<MedicineForm> createState() => _MedicineFormState();
 }
@@ -42,8 +46,59 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
   void initState() {
     super.initState();
     final state = ref.read(diaryProvider);
-    patient = state.patient;
-    unit.text = 'no';
+    final e = widget.existing;
+    if (e != null) {
+      patient = e['patient'] as int;
+      name.text = e['name'] as String;
+      dose.text = e['dose'] as String;
+      notes.text = e['instructions'] as String? ?? '';
+      quantity.text = (e['quantity'] as num)
+          .toString()
+          .replaceFirst(RegExp(r'\.0$'), '');
+      stock.text = (e['stock'] as num)
+          .toString()
+          .replaceFirst(RegExp(r'\.0$'), '');
+      low.text = (e['low'] as num)
+          .toString()
+          .replaceFirst(RegExp(r'\.0$'), '');
+      unit.text = e['unit'] as String;
+      medicineType = switch (unit.text) {
+        'no' => 'Tablet',
+        'ml' => 'Syrup',
+        _ => 'Other',
+      };
+      selectedStart = DateTime.parse(e['start'] as String);
+      final endStr = e['end'] as String?;
+      if (endStr != null) {
+        end = DateTime.parse(endStr);
+        courseMode = 'Course days';
+        courseDays.text = '${dayDistance(selectedStart!, end!) + 1}';
+      } else {
+        end = null;
+        courseMode = 'Lifetime';
+      }
+      frequency = e['frequency'] as String;
+      final savedTimes =
+          (jsonDecode(e['times'] as String) as List).cast<String>();
+      if (savedTimes.isNotEmpty) {
+        times
+          ..clear()
+          ..addAll(savedTimes)
+          ..sort();
+      }
+    } else {
+      patient = state.patient;
+      unit.text = 'no';
+    }
+  }
+
+  void applyTimePreset(List<String> preset) {
+    setState(() {
+      times
+        ..clear()
+        ..addAll(preset)
+        ..sort();
+    });
   }
 
   void selectType(String type) {
@@ -170,19 +225,36 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
     }
     setState(() => saving = true);
     try {
-      await ref.read(repoProvider).addMedicine(
-          patient: patient,
-          name: name.text,
-          dose: dose.text,
-          quantity: parseAmount(quantity.text)!,
-          unit: unit.text,
-          stock: parseAmount(stock.text)!,
-          low: parseAmount(low.text)!,
-          start: start,
-          end: end,
-          frequency: frequency,
-          times: [...times],
-          instructions: notes.text);
+      final repo = ref.read(repoProvider);
+      if (widget.existing == null) {
+        await repo.addMedicine(
+            patient: patient,
+            name: name.text,
+            dose: dose.text,
+            quantity: parseAmount(quantity.text)!,
+            unit: unit.text,
+            stock: parseAmount(stock.text)!,
+            low: parseAmount(low.text)!,
+            start: start,
+            end: end,
+            frequency: frequency,
+            times: [...times],
+            instructions: notes.text);
+      } else {
+        await repo.updateMedicine(
+            id: widget.existing!['id'] as int,
+            name: name.text,
+            dose: dose.text,
+            quantity: parseAmount(quantity.text)!,
+            unit: unit.text,
+            stock: parseAmount(stock.text)!,
+            low: parseAmount(low.text)!,
+            start: start,
+            end: end,
+            frequency: frequency,
+            times: [...times],
+            instructions: notes.text);
+      }
       if (!mounted) return;
       await ref.read(diaryProvider.notifier).refresh();
       if (mounted) Navigator.pop(context);
@@ -238,7 +310,9 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
     ref.watch(diaryProvider.select((state) => state.revision));
     final local = MaterialLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t('Add medicine'))),
+      appBar: AppBar(
+          title: Text(t(
+              widget.existing == null ? 'Add medicine' : 'Edit medicine'))),
       bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
@@ -425,6 +499,23 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                               Text(t('Reminder times'),
                                   style:
                                       Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 6),
+                              Wrap(spacing: 8, runSpacing: 4, children: [
+                                for (final preset in const [
+                                  ('Once', ['08:00']),
+                                  ('Twice', ['08:00', '20:00']),
+                                  ('3 times', ['08:00', '14:00', '21:00']),
+                                ])
+                                  ActionChip(
+                                    label: Text(t(preset.$1)),
+                                    backgroundColor:
+                                        times.length == preset.$2.length
+                                            ? mint
+                                            : null,
+                                    onPressed: () =>
+                                        applyTimePreset(preset.$2),
+                                  ),
+                              ]),
                               const SizedBox(height: 4),
                               for (final time in times)
                                 ListTile(

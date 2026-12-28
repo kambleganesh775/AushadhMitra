@@ -66,6 +66,59 @@ class Repository {
     await ensureToday();
   }
 
+  Future<void> updateMedicine({
+    required int id,
+    required String name,
+    required String dose,
+    required double quantity,
+    required String unit,
+    required double stock,
+    required double low,
+    required DateTime start,
+    DateTime? end,
+    required String frequency,
+    required List<String> times,
+    String instructions = '',
+  }) async {
+    if (name.trim().isEmpty || dose.trim().isEmpty || unit.trim().isEmpty ||
+        !quantity.isFinite || quantity <= 0 || !stock.isFinite || stock < 0 ||
+        !low.isFinite || low < 0 || (end != null && dayDistance(start, end) < 0) ||
+        !['Daily', 'Alternate days', 'Weekly'].contains(frequency) ||
+        times.isEmpty || times.length > 24 || times.toSet().length != times.length ||
+        times.any((t) => !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(t))) {
+      throw ArgumentError('Invalid medicine');
+    }
+    final sorted = [...times]..sort();
+    final today = localDay(DateTime.now());
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    await db.transaction(() async {
+      await db.customStatement(
+        'UPDATE medicines SET name=?,dose=?,quantity=?,unit=?,stock=?,low=?,start=?,end=?,frequency=?,times=?,instructions=?,generated_until=? WHERE id=? AND archived_at IS NULL',
+        [
+          name.trim(),
+          dose.trim(),
+          quantity,
+          unit.trim(),
+          stock,
+          low,
+          dayKey(start),
+          end == null ? null : dayKey(end),
+          frequency,
+          jsonEncode(sorted),
+          instructions.trim(),
+          dayKey(yesterday),
+          id,
+        ],
+      );
+      // Replace all pending doses from today onward while preserving Taken/Skipped history.
+      await db.customStatement(
+        "DELETE FROM doses WHERE medicine=? AND status='Pending' AND day>=?",
+        [id, dayKey(today)],
+      );
+    });
+    await ensureToday();
+  }
+
   Future<void> ensureToday() async {
     final today = localDay(DateTime.now());
     await db.transaction(() async {

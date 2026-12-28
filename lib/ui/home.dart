@@ -581,6 +581,13 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                     .where((m) => (m['archived_at'] != null) == archived))
                   InventoryCard(
                       medicine: m,
+                      onEdit: disabled
+                          ? null
+                          : () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => MedicineForm(
+                                    patientName: patientName(selected),
+                                    existing: m,
+                                  ))),
                       onHistory:
                           disabled ? null : () => run(() => showRestocks(m)),
                       onStock: disabled ? null : (replace) => stock(m, replace),

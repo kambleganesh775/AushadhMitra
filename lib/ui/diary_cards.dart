@@ -320,12 +320,14 @@ class InventoryCard extends StatelessWidget {
       required this.onStock,
       required this.onHistory,
       required this.onArchive,
-      required this.onDelete});
+      required this.onDelete,
+      this.onEdit});
   final Data medicine;
   final ValueChanged<bool>? onStock;
   final VoidCallback? onHistory;
   final VoidCallback? onArchive;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
   @override
   Widget build(BuildContext context) {
     final t = context.tr;
@@ -361,9 +363,16 @@ class InventoryCard extends StatelessWidget {
           Text(medicine['dose'] as String),
         ])),
         PopupMenuButton<String>(
-          enabled: (archived ? onDelete : onStock) != null,
+          enabled: archived
+              ? onDelete != null
+              : (onEdit != null ||
+                  onStock != null ||
+                  onArchive != null ||
+                  onDelete != null),
           itemBuilder: (context) => [
             if (!archived) ...[
+              if (onEdit != null)
+                PopupMenuItem(value: 'edit', child: Text(t('Edit'))),
               PopupMenuItem(value: 'stock', child: Text(t('Edit Qty'))),
               PopupMenuItem(value: 'archive', child: Text(t('Archive'))),
             ],
@@ -376,6 +385,7 @@ class InventoryCard extends StatelessWidget {
             ),
           ],
           onSelected: (action) => switch (action) {
+            'edit' => onEdit?.call(),
             'archive' => onArchive?.call(),
             'delete' => onDelete?.call(),
             _ => onStock?.call(true),
