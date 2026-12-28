@@ -4,7 +4,7 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
 
 ## Download Android APK
 
-- **[Download Aushadh Mitra v1.1.0 (APK, 59 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.1.0.apk)**
+- **[Download Aushadh Mitra v1.2.0 (APK, 61.9 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.2.0.apk)**
   - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
@@ -32,17 +32,17 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
 - **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
 - **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
 
-## Current Build Status (`v1.1.0+4`)
+## Current Build Status (`v1.2.0+5`)
 
 - **Package / Bundle ID:** `org.aushadh.aushadh_mitra` (Android) / `org.aushadh.aushadhMitra` (iOS)
-- **Version:** `1.1.0+4` (see `pubspec.yaml`)
+- **Version:** `1.2.0+5` (see `pubspec.yaml`)
 - **Static analysis:** `flutter analyze` — **0 issues**
 - **Automated tests:** `flutter test` — **20/20 passing** (unit, backup v3, restock, schedule, health tracking/PDF, and widget tests)
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
 - **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**46.31 MB**, signature verified with `jarsigner`).
-- **Local test APK:** `build/app/outputs/flutter-apk/app-release.apk` (**59.13 MB**, debug-signed via `-PlocalTestApk=true`).
+- **Local test APK:** `releases/Aushadh-Mitra-v1.2.0.apk` (**61.85 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
 ## Setup & Checks
