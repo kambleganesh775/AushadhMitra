@@ -82,7 +82,8 @@ class MainActivity : FlutterActivity() {
                 val picker = Intent(action).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     // Existing .ambackup files may be reported as JSON, text or binary.
-                    type = if (saving) "application/octet-stream" else "*/*"
+                    val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                    type = if (saving) mime else "*/*"
                     putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                     if (saving) putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

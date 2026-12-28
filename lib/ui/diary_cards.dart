@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../data/repository.dart';
+import '../data/schedule.dart';
 import 'design.dart';
 import 'illustration.dart';
 import 'strings.dart';
@@ -318,11 +319,13 @@ class InventoryCard extends StatelessWidget {
       required this.medicine,
       required this.onStock,
       required this.onHistory,
-      required this.onArchive});
+      required this.onArchive,
+      required this.onDelete});
   final Data medicine;
   final ValueChanged<bool>? onStock;
   final VoidCallback? onHistory;
   final VoidCallback? onArchive;
+  final VoidCallback? onDelete;
   @override
   Widget build(BuildContext context) {
     final t = context.tr;
@@ -357,20 +360,39 @@ class InventoryCard extends StatelessWidget {
           Text(medicine['name'] as String, style: theme.titleMedium),
           Text(medicine['dose'] as String),
         ])),
-        if (!archived)
-          PopupMenuButton<String>(
-            enabled: onStock != null,
-            itemBuilder: (context) => [
+        PopupMenuButton<String>(
+          enabled: (archived ? onDelete : onStock) != null,
+          itemBuilder: (context) => [
+            if (!archived) ...[
               PopupMenuItem(value: 'stock', child: Text(t('Edit Qty'))),
               PopupMenuItem(value: 'archive', child: Text(t('Archive'))),
             ],
-            onSelected: (action) =>
-                action == 'archive' ? onArchive?.call() : onStock?.call(true),
-          ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text(
+                t('Delete'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
+          onSelected: (action) => switch (action) {
+            'archive' => onArchive?.call(),
+            'delete' => onDelete?.call(),
+            _ => onStock?.call(true),
+          },
+        ),
       ]),
       const SizedBox(height: 14),
       Text("${t(medicine['frequency'] as String)} · $times",
           style: const TextStyle(color: muted)),
+      Builder(builder: (context) {
+        final end = medicine['end'] as String?;
+        final label = end == null
+            ? t('Lifetime')
+            : '${displayNumber(context, dayDistance(DateTime.parse(medicine['start'] as String), DateTime.parse(end)) + 1)} ${t('days')}';
+        return Text("${t('Medicine course')} · $label",
+            style: const TextStyle(color: muted));
+      }),
       if ((medicine['instructions'] as String).isNotEmpty)
         Text(medicine['instructions'] as String),
       const SizedBox(height: 8),

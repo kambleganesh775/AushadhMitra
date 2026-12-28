@@ -1800,6 +1800,589 @@ class RestocksCompanion extends UpdateCompanion<Restock> {
   }
 }
 
+class $HealthRecordsTable extends HealthRecords
+    with TableInfo<$HealthRecordsTable, HealthRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HealthRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _patientMeta =
+      const VerificationMeta('patient');
+  @override
+  late final GeneratedColumn<int> patient = GeneratedColumn<int>(
+      'patient', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES patients (id)'));
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+      'kind', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _recordedAtMeta =
+      const VerificationMeta('recordedAt');
+  @override
+  late final GeneratedColumn<int> recordedAt = GeneratedColumn<int>(
+      'recorded_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+      'day', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _systolicMeta =
+      const VerificationMeta('systolic');
+  @override
+  late final GeneratedColumn<int> systolic = GeneratedColumn<int>(
+      'systolic', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _diastolicMeta =
+      const VerificationMeta('diastolic');
+  @override
+  late final GeneratedColumn<int> diastolic = GeneratedColumn<int>(
+      'diastolic', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _pulseMeta = const VerificationMeta('pulse');
+  @override
+  late final GeneratedColumn<int> pulse = GeneratedColumn<int>(
+      'pulse', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _glucoseMeta =
+      const VerificationMeta('glucose');
+  @override
+  late final GeneratedColumn<double> glucose = GeneratedColumn<double>(
+      'glucose', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _glucoseUnitMeta =
+      const VerificationMeta('glucoseUnit');
+  @override
+  late final GeneratedColumn<String> glucoseUnit = GeneratedColumn<String>(
+      'glucose_unit', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _glucoseTypeMeta =
+      const VerificationMeta('glucoseType');
+  @override
+  late final GeneratedColumn<String> glucoseType = GeneratedColumn<String>(
+      'glucose_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        patient,
+        kind,
+        recordedAt,
+        day,
+        systolic,
+        diastolic,
+        pulse,
+        glucose,
+        glucoseUnit,
+        glucoseType,
+        notes
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'health_records';
+  @override
+  VerificationContext validateIntegrity(Insertable<HealthRecord> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('patient')) {
+      context.handle(_patientMeta,
+          patient.isAcceptableOrUnknown(data['patient']!, _patientMeta));
+    } else if (isInserting) {
+      context.missing(_patientMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+          _recordedAtMeta,
+          recordedAt.isAcceptableOrUnknown(
+              data['recorded_at']!, _recordedAtMeta));
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+          _dayMeta, day.isAcceptableOrUnknown(data['day']!, _dayMeta));
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('systolic')) {
+      context.handle(_systolicMeta,
+          systolic.isAcceptableOrUnknown(data['systolic']!, _systolicMeta));
+    }
+    if (data.containsKey('diastolic')) {
+      context.handle(_diastolicMeta,
+          diastolic.isAcceptableOrUnknown(data['diastolic']!, _diastolicMeta));
+    }
+    if (data.containsKey('pulse')) {
+      context.handle(
+          _pulseMeta, pulse.isAcceptableOrUnknown(data['pulse']!, _pulseMeta));
+    }
+    if (data.containsKey('glucose')) {
+      context.handle(_glucoseMeta,
+          glucose.isAcceptableOrUnknown(data['glucose']!, _glucoseMeta));
+    }
+    if (data.containsKey('glucose_unit')) {
+      context.handle(
+          _glucoseUnitMeta,
+          glucoseUnit.isAcceptableOrUnknown(
+              data['glucose_unit']!, _glucoseUnitMeta));
+    }
+    if (data.containsKey('glucose_type')) {
+      context.handle(
+          _glucoseTypeMeta,
+          glucoseType.isAcceptableOrUnknown(
+              data['glucose_type']!, _glucoseTypeMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HealthRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HealthRecord(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      patient: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}patient'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      recordedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}recorded_at'])!,
+      day: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}day'])!,
+      systolic: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}systolic']),
+      diastolic: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}diastolic']),
+      pulse: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}pulse']),
+      glucose: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}glucose']),
+      glucoseUnit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}glucose_unit']),
+      glucoseType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}glucose_type']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+    );
+  }
+
+  @override
+  $HealthRecordsTable createAlias(String alias) {
+    return $HealthRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class HealthRecord extends DataClass implements Insertable<HealthRecord> {
+  final int id;
+  final int patient;
+  final String kind;
+  final int recordedAt;
+  final String day;
+  final int? systolic;
+  final int? diastolic;
+  final int? pulse;
+  final double? glucose;
+  final String? glucoseUnit;
+  final String? glucoseType;
+  final String notes;
+  const HealthRecord(
+      {required this.id,
+      required this.patient,
+      required this.kind,
+      required this.recordedAt,
+      required this.day,
+      this.systolic,
+      this.diastolic,
+      this.pulse,
+      this.glucose,
+      this.glucoseUnit,
+      this.glucoseType,
+      required this.notes});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['patient'] = Variable<int>(patient);
+    map['kind'] = Variable<String>(kind);
+    map['recorded_at'] = Variable<int>(recordedAt);
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || systolic != null) {
+      map['systolic'] = Variable<int>(systolic);
+    }
+    if (!nullToAbsent || diastolic != null) {
+      map['diastolic'] = Variable<int>(diastolic);
+    }
+    if (!nullToAbsent || pulse != null) {
+      map['pulse'] = Variable<int>(pulse);
+    }
+    if (!nullToAbsent || glucose != null) {
+      map['glucose'] = Variable<double>(glucose);
+    }
+    if (!nullToAbsent || glucoseUnit != null) {
+      map['glucose_unit'] = Variable<String>(glucoseUnit);
+    }
+    if (!nullToAbsent || glucoseType != null) {
+      map['glucose_type'] = Variable<String>(glucoseType);
+    }
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  HealthRecordsCompanion toCompanion(bool nullToAbsent) {
+    return HealthRecordsCompanion(
+      id: Value(id),
+      patient: Value(patient),
+      kind: Value(kind),
+      recordedAt: Value(recordedAt),
+      day: Value(day),
+      systolic: systolic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(systolic),
+      diastolic: diastolic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diastolic),
+      pulse:
+          pulse == null && nullToAbsent ? const Value.absent() : Value(pulse),
+      glucose: glucose == null && nullToAbsent
+          ? const Value.absent()
+          : Value(glucose),
+      glucoseUnit: glucoseUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(glucoseUnit),
+      glucoseType: glucoseType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(glucoseType),
+      notes: Value(notes),
+    );
+  }
+
+  factory HealthRecord.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HealthRecord(
+      id: serializer.fromJson<int>(json['id']),
+      patient: serializer.fromJson<int>(json['patient']),
+      kind: serializer.fromJson<String>(json['kind']),
+      recordedAt: serializer.fromJson<int>(json['recordedAt']),
+      day: serializer.fromJson<String>(json['day']),
+      systolic: serializer.fromJson<int?>(json['systolic']),
+      diastolic: serializer.fromJson<int?>(json['diastolic']),
+      pulse: serializer.fromJson<int?>(json['pulse']),
+      glucose: serializer.fromJson<double?>(json['glucose']),
+      glucoseUnit: serializer.fromJson<String?>(json['glucoseUnit']),
+      glucoseType: serializer.fromJson<String?>(json['glucoseType']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'patient': serializer.toJson<int>(patient),
+      'kind': serializer.toJson<String>(kind),
+      'recordedAt': serializer.toJson<int>(recordedAt),
+      'day': serializer.toJson<String>(day),
+      'systolic': serializer.toJson<int?>(systolic),
+      'diastolic': serializer.toJson<int?>(diastolic),
+      'pulse': serializer.toJson<int?>(pulse),
+      'glucose': serializer.toJson<double?>(glucose),
+      'glucoseUnit': serializer.toJson<String?>(glucoseUnit),
+      'glucoseType': serializer.toJson<String?>(glucoseType),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  HealthRecord copyWith(
+          {int? id,
+          int? patient,
+          String? kind,
+          int? recordedAt,
+          String? day,
+          Value<int?> systolic = const Value.absent(),
+          Value<int?> diastolic = const Value.absent(),
+          Value<int?> pulse = const Value.absent(),
+          Value<double?> glucose = const Value.absent(),
+          Value<String?> glucoseUnit = const Value.absent(),
+          Value<String?> glucoseType = const Value.absent(),
+          String? notes}) =>
+      HealthRecord(
+        id: id ?? this.id,
+        patient: patient ?? this.patient,
+        kind: kind ?? this.kind,
+        recordedAt: recordedAt ?? this.recordedAt,
+        day: day ?? this.day,
+        systolic: systolic.present ? systolic.value : this.systolic,
+        diastolic: diastolic.present ? diastolic.value : this.diastolic,
+        pulse: pulse.present ? pulse.value : this.pulse,
+        glucose: glucose.present ? glucose.value : this.glucose,
+        glucoseUnit: glucoseUnit.present ? glucoseUnit.value : this.glucoseUnit,
+        glucoseType: glucoseType.present ? glucoseType.value : this.glucoseType,
+        notes: notes ?? this.notes,
+      );
+  HealthRecord copyWithCompanion(HealthRecordsCompanion data) {
+    return HealthRecord(
+      id: data.id.present ? data.id.value : this.id,
+      patient: data.patient.present ? data.patient.value : this.patient,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      recordedAt:
+          data.recordedAt.present ? data.recordedAt.value : this.recordedAt,
+      day: data.day.present ? data.day.value : this.day,
+      systolic: data.systolic.present ? data.systolic.value : this.systolic,
+      diastolic: data.diastolic.present ? data.diastolic.value : this.diastolic,
+      pulse: data.pulse.present ? data.pulse.value : this.pulse,
+      glucose: data.glucose.present ? data.glucose.value : this.glucose,
+      glucoseUnit:
+          data.glucoseUnit.present ? data.glucoseUnit.value : this.glucoseUnit,
+      glucoseType:
+          data.glucoseType.present ? data.glucoseType.value : this.glucoseType,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthRecord(')
+          ..write('id: $id, ')
+          ..write('patient: $patient, ')
+          ..write('kind: $kind, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('day: $day, ')
+          ..write('systolic: $systolic, ')
+          ..write('diastolic: $diastolic, ')
+          ..write('pulse: $pulse, ')
+          ..write('glucose: $glucose, ')
+          ..write('glucoseUnit: $glucoseUnit, ')
+          ..write('glucoseType: $glucoseType, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, patient, kind, recordedAt, day, systolic,
+      diastolic, pulse, glucose, glucoseUnit, glucoseType, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HealthRecord &&
+          other.id == this.id &&
+          other.patient == this.patient &&
+          other.kind == this.kind &&
+          other.recordedAt == this.recordedAt &&
+          other.day == this.day &&
+          other.systolic == this.systolic &&
+          other.diastolic == this.diastolic &&
+          other.pulse == this.pulse &&
+          other.glucose == this.glucose &&
+          other.glucoseUnit == this.glucoseUnit &&
+          other.glucoseType == this.glucoseType &&
+          other.notes == this.notes);
+}
+
+class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
+  final Value<int> id;
+  final Value<int> patient;
+  final Value<String> kind;
+  final Value<int> recordedAt;
+  final Value<String> day;
+  final Value<int?> systolic;
+  final Value<int?> diastolic;
+  final Value<int?> pulse;
+  final Value<double?> glucose;
+  final Value<String?> glucoseUnit;
+  final Value<String?> glucoseType;
+  final Value<String> notes;
+  const HealthRecordsCompanion({
+    this.id = const Value.absent(),
+    this.patient = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.day = const Value.absent(),
+    this.systolic = const Value.absent(),
+    this.diastolic = const Value.absent(),
+    this.pulse = const Value.absent(),
+    this.glucose = const Value.absent(),
+    this.glucoseUnit = const Value.absent(),
+    this.glucoseType = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  HealthRecordsCompanion.insert({
+    this.id = const Value.absent(),
+    required int patient,
+    required String kind,
+    required int recordedAt,
+    required String day,
+    this.systolic = const Value.absent(),
+    this.diastolic = const Value.absent(),
+    this.pulse = const Value.absent(),
+    this.glucose = const Value.absent(),
+    this.glucoseUnit = const Value.absent(),
+    this.glucoseType = const Value.absent(),
+    this.notes = const Value.absent(),
+  })  : patient = Value(patient),
+        kind = Value(kind),
+        recordedAt = Value(recordedAt),
+        day = Value(day);
+  static Insertable<HealthRecord> custom({
+    Expression<int>? id,
+    Expression<int>? patient,
+    Expression<String>? kind,
+    Expression<int>? recordedAt,
+    Expression<String>? day,
+    Expression<int>? systolic,
+    Expression<int>? diastolic,
+    Expression<int>? pulse,
+    Expression<double>? glucose,
+    Expression<String>? glucoseUnit,
+    Expression<String>? glucoseType,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (patient != null) 'patient': patient,
+      if (kind != null) 'kind': kind,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (day != null) 'day': day,
+      if (systolic != null) 'systolic': systolic,
+      if (diastolic != null) 'diastolic': diastolic,
+      if (pulse != null) 'pulse': pulse,
+      if (glucose != null) 'glucose': glucose,
+      if (glucoseUnit != null) 'glucose_unit': glucoseUnit,
+      if (glucoseType != null) 'glucose_type': glucoseType,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  HealthRecordsCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? patient,
+      Value<String>? kind,
+      Value<int>? recordedAt,
+      Value<String>? day,
+      Value<int?>? systolic,
+      Value<int?>? diastolic,
+      Value<int?>? pulse,
+      Value<double?>? glucose,
+      Value<String?>? glucoseUnit,
+      Value<String?>? glucoseType,
+      Value<String>? notes}) {
+    return HealthRecordsCompanion(
+      id: id ?? this.id,
+      patient: patient ?? this.patient,
+      kind: kind ?? this.kind,
+      recordedAt: recordedAt ?? this.recordedAt,
+      day: day ?? this.day,
+      systolic: systolic ?? this.systolic,
+      diastolic: diastolic ?? this.diastolic,
+      pulse: pulse ?? this.pulse,
+      glucose: glucose ?? this.glucose,
+      glucoseUnit: glucoseUnit ?? this.glucoseUnit,
+      glucoseType: glucoseType ?? this.glucoseType,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (patient.present) {
+      map['patient'] = Variable<int>(patient.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<int>(recordedAt.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (systolic.present) {
+      map['systolic'] = Variable<int>(systolic.value);
+    }
+    if (diastolic.present) {
+      map['diastolic'] = Variable<int>(diastolic.value);
+    }
+    if (pulse.present) {
+      map['pulse'] = Variable<int>(pulse.value);
+    }
+    if (glucose.present) {
+      map['glucose'] = Variable<double>(glucose.value);
+    }
+    if (glucoseUnit.present) {
+      map['glucose_unit'] = Variable<String>(glucoseUnit.value);
+    }
+    if (glucoseType.present) {
+      map['glucose_type'] = Variable<String>(glucoseType.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('patient: $patient, ')
+          ..write('kind: $kind, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('day: $day, ')
+          ..write('systolic: $systolic, ')
+          ..write('diastolic: $diastolic, ')
+          ..write('pulse: $pulse, ')
+          ..write('glucose: $glucose, ')
+          ..write('glucoseUnit: $glucoseUnit, ')
+          ..write('glucoseType: $glucoseType, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1807,14 +2390,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MedicinesTable medicines = $MedicinesTable(this);
   late final $DosesTable doses = $DosesTable(this);
   late final $RestocksTable restocks = $RestocksTable(this);
+  late final $HealthRecordsTable healthRecords = $HealthRecordsTable(this);
   late final Index restockMedicine = Index('restock_medicine',
       'CREATE INDEX restock_medicine ON restocks (medicine, id)');
+  late final Index healthPatientRecorded = Index('health_patient_recorded',
+      'CREATE INDEX health_patient_recorded ON health_records (patient, recorded_at)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [patients, medicines, doses, restocks, restockMedicine];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+        patients,
+        medicines,
+        doses,
+        restocks,
+        healthRecords,
+        restockMedicine,
+        healthPatientRecorded
+      ];
 }
 
 typedef $$PatientsTableCreateCompanionBuilder = PatientsCompanion Function({
@@ -1855,6 +2448,21 @@ final class $$PatientsTableReferences
         .filter((f) => f.patient.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_dosesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$HealthRecordsTable, List<HealthRecord>>
+      _healthRecordsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.healthRecords,
+              aliasName: $_aliasNameGenerator(
+                  db.patients.id, db.healthRecords.patient));
+
+  $$HealthRecordsTableProcessedTableManager get healthRecordsRefs {
+    final manager = $$HealthRecordsTableTableManager($_db, $_db.healthRecords)
+        .filter((f) => f.patient.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_healthRecordsRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -1909,6 +2517,27 @@ class $$PatientsTableFilterComposer
             $$DosesTableFilterComposer(
               $db: $db,
               $table: $db.doses,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> healthRecordsRefs(
+      Expression<bool> Function($$HealthRecordsTableFilterComposer f) f) {
+    final $$HealthRecordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.healthRecords,
+        getReferencedColumn: (t) => t.patient,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$HealthRecordsTableFilterComposer(
+              $db: $db,
+              $table: $db.healthRecords,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -1990,6 +2619,27 @@ class $$PatientsTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> healthRecordsRefs<T extends Object>(
+      Expression<T> Function($$HealthRecordsTableAnnotationComposer a) f) {
+    final $$HealthRecordsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.healthRecords,
+        getReferencedColumn: (t) => t.patient,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$HealthRecordsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.healthRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$PatientsTableTableManager extends RootTableManager<
@@ -2003,7 +2653,8 @@ class $$PatientsTableTableManager extends RootTableManager<
     $$PatientsTableUpdateCompanionBuilder,
     (Patient, $$PatientsTableReferences),
     Patient,
-    PrefetchHooks Function({bool medicinesRefs, bool dosesRefs})> {
+    PrefetchHooks Function(
+        {bool medicinesRefs, bool dosesRefs, bool healthRecordsRefs})> {
   $$PatientsTableTableManager(_$AppDatabase db, $PatientsTable table)
       : super(TableManagerState(
           db: db,
@@ -2034,12 +2685,16 @@ class $$PatientsTableTableManager extends RootTableManager<
               .map((e) =>
                   (e.readTable(table), $$PatientsTableReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: ({medicinesRefs = false, dosesRefs = false}) {
+          prefetchHooksCallback: (
+              {medicinesRefs = false,
+              dosesRefs = false,
+              healthRecordsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (medicinesRefs) db.medicines,
-                if (dosesRefs) db.doses
+                if (dosesRefs) db.doses,
+                if (healthRecordsRefs) db.healthRecords
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -2067,6 +2722,19 @@ class $$PatientsTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.patient == item.id),
+                        typedResults: items),
+                  if (healthRecordsRefs)
+                    await $_getPrefetchedData<Patient, $PatientsTable,
+                            HealthRecord>(
+                        currentTable: table,
+                        referencedTable: $$PatientsTableReferences
+                            ._healthRecordsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$PatientsTableReferences(db, table, p0)
+                                .healthRecordsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.patient == item.id),
                         typedResults: items)
                 ];
               },
@@ -2086,7 +2754,8 @@ typedef $$PatientsTableProcessedTableManager = ProcessedTableManager<
     $$PatientsTableUpdateCompanionBuilder,
     (Patient, $$PatientsTableReferences),
     Patient,
-    PrefetchHooks Function({bool medicinesRefs, bool dosesRefs})>;
+    PrefetchHooks Function(
+        {bool medicinesRefs, bool dosesRefs, bool healthRecordsRefs})>;
 typedef $$MedicinesTableCreateCompanionBuilder = MedicinesCompanion Function({
   Value<int> id,
   required int patient,
@@ -3374,6 +4043,381 @@ typedef $$RestocksTableProcessedTableManager = ProcessedTableManager<
     (Restock, $$RestocksTableReferences),
     Restock,
     PrefetchHooks Function({bool medicine})>;
+typedef $$HealthRecordsTableCreateCompanionBuilder = HealthRecordsCompanion
+    Function({
+  Value<int> id,
+  required int patient,
+  required String kind,
+  required int recordedAt,
+  required String day,
+  Value<int?> systolic,
+  Value<int?> diastolic,
+  Value<int?> pulse,
+  Value<double?> glucose,
+  Value<String?> glucoseUnit,
+  Value<String?> glucoseType,
+  Value<String> notes,
+});
+typedef $$HealthRecordsTableUpdateCompanionBuilder = HealthRecordsCompanion
+    Function({
+  Value<int> id,
+  Value<int> patient,
+  Value<String> kind,
+  Value<int> recordedAt,
+  Value<String> day,
+  Value<int?> systolic,
+  Value<int?> diastolic,
+  Value<int?> pulse,
+  Value<double?> glucose,
+  Value<String?> glucoseUnit,
+  Value<String?> glucoseType,
+  Value<String> notes,
+});
+
+final class $$HealthRecordsTableReferences
+    extends BaseReferences<_$AppDatabase, $HealthRecordsTable, HealthRecord> {
+  $$HealthRecordsTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $PatientsTable _patientTable(_$AppDatabase db) =>
+      db.patients.createAlias(
+          $_aliasNameGenerator(db.healthRecords.patient, db.patients.id));
+
+  $$PatientsTableProcessedTableManager get patient {
+    final $_column = $_itemColumn<int>('patient')!;
+
+    final manager = $$PatientsTableTableManager($_db, $_db.patients)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_patientTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$HealthRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $HealthRecordsTable> {
+  $$HealthRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get day => $composableBuilder(
+      column: $table.day, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get systolic => $composableBuilder(
+      column: $table.systolic, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get diastolic => $composableBuilder(
+      column: $table.diastolic, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get pulse => $composableBuilder(
+      column: $table.pulse, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get glucose => $composableBuilder(
+      column: $table.glucose, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get glucoseUnit => $composableBuilder(
+      column: $table.glucoseUnit, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get glucoseType => $composableBuilder(
+      column: $table.glucoseType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get notes => $composableBuilder(
+      column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  $$PatientsTableFilterComposer get patient {
+    final $$PatientsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.patient,
+        referencedTable: $db.patients,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PatientsTableFilterComposer(
+              $db: $db,
+              $table: $db.patients,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$HealthRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HealthRecordsTable> {
+  $$HealthRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get day => $composableBuilder(
+      column: $table.day, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get systolic => $composableBuilder(
+      column: $table.systolic, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get diastolic => $composableBuilder(
+      column: $table.diastolic, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get pulse => $composableBuilder(
+      column: $table.pulse, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get glucose => $composableBuilder(
+      column: $table.glucose, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get glucoseUnit => $composableBuilder(
+      column: $table.glucoseUnit, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get glucoseType => $composableBuilder(
+      column: $table.glucoseType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+      column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  $$PatientsTableOrderingComposer get patient {
+    final $$PatientsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.patient,
+        referencedTable: $db.patients,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PatientsTableOrderingComposer(
+              $db: $db,
+              $table: $db.patients,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$HealthRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HealthRecordsTable> {
+  $$HealthRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get systolic =>
+      $composableBuilder(column: $table.systolic, builder: (column) => column);
+
+  GeneratedColumn<int> get diastolic =>
+      $composableBuilder(column: $table.diastolic, builder: (column) => column);
+
+  GeneratedColumn<int> get pulse =>
+      $composableBuilder(column: $table.pulse, builder: (column) => column);
+
+  GeneratedColumn<double> get glucose =>
+      $composableBuilder(column: $table.glucose, builder: (column) => column);
+
+  GeneratedColumn<String> get glucoseUnit => $composableBuilder(
+      column: $table.glucoseUnit, builder: (column) => column);
+
+  GeneratedColumn<String> get glucoseType => $composableBuilder(
+      column: $table.glucoseType, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  $$PatientsTableAnnotationComposer get patient {
+    final $$PatientsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.patient,
+        referencedTable: $db.patients,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PatientsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.patients,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$HealthRecordsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $HealthRecordsTable,
+    HealthRecord,
+    $$HealthRecordsTableFilterComposer,
+    $$HealthRecordsTableOrderingComposer,
+    $$HealthRecordsTableAnnotationComposer,
+    $$HealthRecordsTableCreateCompanionBuilder,
+    $$HealthRecordsTableUpdateCompanionBuilder,
+    (HealthRecord, $$HealthRecordsTableReferences),
+    HealthRecord,
+    PrefetchHooks Function({bool patient})> {
+  $$HealthRecordsTableTableManager(_$AppDatabase db, $HealthRecordsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HealthRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HealthRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HealthRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> patient = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<int> recordedAt = const Value.absent(),
+            Value<String> day = const Value.absent(),
+            Value<int?> systolic = const Value.absent(),
+            Value<int?> diastolic = const Value.absent(),
+            Value<int?> pulse = const Value.absent(),
+            Value<double?> glucose = const Value.absent(),
+            Value<String?> glucoseUnit = const Value.absent(),
+            Value<String?> glucoseType = const Value.absent(),
+            Value<String> notes = const Value.absent(),
+          }) =>
+              HealthRecordsCompanion(
+            id: id,
+            patient: patient,
+            kind: kind,
+            recordedAt: recordedAt,
+            day: day,
+            systolic: systolic,
+            diastolic: diastolic,
+            pulse: pulse,
+            glucose: glucose,
+            glucoseUnit: glucoseUnit,
+            glucoseType: glucoseType,
+            notes: notes,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int patient,
+            required String kind,
+            required int recordedAt,
+            required String day,
+            Value<int?> systolic = const Value.absent(),
+            Value<int?> diastolic = const Value.absent(),
+            Value<int?> pulse = const Value.absent(),
+            Value<double?> glucose = const Value.absent(),
+            Value<String?> glucoseUnit = const Value.absent(),
+            Value<String?> glucoseType = const Value.absent(),
+            Value<String> notes = const Value.absent(),
+          }) =>
+              HealthRecordsCompanion.insert(
+            id: id,
+            patient: patient,
+            kind: kind,
+            recordedAt: recordedAt,
+            day: day,
+            systolic: systolic,
+            diastolic: diastolic,
+            pulse: pulse,
+            glucose: glucose,
+            glucoseUnit: glucoseUnit,
+            glucoseType: glucoseType,
+            notes: notes,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$HealthRecordsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({patient = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (patient) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.patient,
+                    referencedTable:
+                        $$HealthRecordsTableReferences._patientTable(db),
+                    referencedColumn:
+                        $$HealthRecordsTableReferences._patientTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$HealthRecordsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $HealthRecordsTable,
+    HealthRecord,
+    $$HealthRecordsTableFilterComposer,
+    $$HealthRecordsTableOrderingComposer,
+    $$HealthRecordsTableAnnotationComposer,
+    $$HealthRecordsTableCreateCompanionBuilder,
+    $$HealthRecordsTableUpdateCompanionBuilder,
+    (HealthRecord, $$HealthRecordsTableReferences),
+    HealthRecord,
+    PrefetchHooks Function({bool patient})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3386,4 +4430,6 @@ class $AppDatabaseManager {
       $$DosesTableTableManager(_db, _db.doses);
   $$RestocksTableTableManager get restocks =>
       $$RestocksTableTableManager(_db, _db.restocks);
+  $$HealthRecordsTableTableManager get healthRecords =>
+      $$HealthRecordsTableTableManager(_db, _db.healthRecords);
 }

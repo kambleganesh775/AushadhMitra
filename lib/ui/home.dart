@@ -9,6 +9,7 @@ import '../services/reminders.dart';
 import 'backup_dialog.dart';
 import 'design.dart';
 import 'diary_cards.dart';
+import 'health_page.dart';
 import 'medicine_form.dart';
 import 'settings.dart';
 import 'privacy.dart';
@@ -42,7 +43,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       if (today != lastDay && mounted) {
         lastDay = today;
         run(() => ref.read(diaryProvider.notifier).refresh());
-      } else if (mounted && (tab == 0 || tab == 2)) {
+      } else if (mounted && (tab == 0 || tab == 3)) {
         // Keep the pending / not recorded labels up to date.
         setState(() {});
       }
@@ -80,7 +81,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     if (mounted) {
       setState(() {
         historyDay = DateTime.parse(rows.first['day'] as String);
-        tab = 2;
+        tab = 3;
       });
     }
   }
@@ -195,30 +196,45 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       context: context,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (c) => ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            SectionTitle(t('Patient')),
-            for (final p in patients)
-              ListTile(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                selected: current == p['id'],
-                selectedTileColor: mint,
-                leading: const Icon(Icons.person_outline_rounded),
-                title: Text(patientName(p)),
-                trailing: current == p['id']
-                    ? const Icon(Icons.check_circle_rounded)
-                    : null,
-                onTap: () => Navigator.pop(c, p['id'] as int),
-              ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-                onPressed: () => Navigator.pop(c, -1),
-                icon: const Icon(Icons.person_add_alt_1_rounded),
-                label: Text(t('Add patient'))),
-          ]),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            16 + MediaQuery.viewInsetsOf(c).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionTitle(t('Patient')),
+                for (final p in patients)
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    selected: current == p['id'],
+                    selectedTileColor: mint,
+                    leading: const Icon(Icons.person_outline_rounded),
+                    title: Text(patientName(p)),
+                    trailing: current == p['id']
+                        ? const Icon(Icons.check_circle_rounded)
+                        : null,
+                    onTap: () => Navigator.pop(c, p['id'] as int),
+                  ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(c, -1),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: Text(t('Add patient'))),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
     if (selected == -1 && mounted) {
       final name = await input('Add patient');
@@ -283,32 +299,37 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       context: context,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (c) => ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        itemCount: rows.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionTitle(t('Restock history')),
-                  Text(m['name'] as String,
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 12),
-                  const Divider(),
-                ]);
-          }
-          final row = rows[index - 1];
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.add_circle_outline_rounded, color: teal),
-            title: Text(MaterialLocalizations.of(context)
-                .formatShortDate(DateTime.parse(row['day'] as String))),
-            subtitle: Text(
-                "+${displayNumber(context, row['amount'] as num)} ${m['unit']}"),
-          );
-        },
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        top: false,
+        child: ListView.builder(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          itemCount: rows.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionTitle(t('Restock history')),
+                    Text(m['name'] as String,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 12),
+                    const Divider(),
+                  ]);
+            }
+            final row = rows[index - 1];
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading:
+                  const Icon(Icons.add_circle_outline_rounded, color: teal),
+              title: Text(MaterialLocalizations.of(context)
+                  .formatShortDate(DateTime.parse(row['day'] as String))),
+              subtitle: Text(
+                  "+${displayNumber(context, row['amount'] as num)} ${m['unit']}"),
+            );
+          },
+        ),
       ),
     );
   }
@@ -317,6 +338,16 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     if (!await confirm('Archive this medicine?', m['name'] as String)) return;
     await run(() async {
       await ref.read(repoProvider).archive(m['id'] as int);
+      await ref.read(diaryProvider.notifier).refresh();
+    });
+  }
+
+  Future<void> deleteMedicine(Data m) async {
+    final message =
+        "${m['name']}\n${t('This permanently deletes this medicine, its dose history and restock records.')}";
+    if (!await confirm('Delete this medicine?', message)) return;
+    await run(() async {
+      await ref.read(repoProvider).deleteMedicine(m['id'] as int);
       await ref.read(diaryProvider.notifier).refresh();
     });
   }
@@ -466,8 +497,27 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     );
   }
 
+  Widget healthTab(DiaryState state) => FutureBuilder<List<Data>>(
+        future: ref.read(repoProvider).patients(),
+        builder: (context, snap) {
+          final patients = snap.data ?? const <Data>[];
+          final selected = patients.isEmpty
+              ? null
+              : patients.firstWhere(
+                  (p) => p['id'] == state.patient,
+                  orElse: () => patients.first,
+                );
+          return HealthPage(
+            patient: state.patient,
+            patientName:
+                selected == null ? t('My profile') : patientName(selected),
+            onPatientTap: busy ? null : () => run(patientPicker),
+          );
+        },
+      );
+
   Widget diary(DiaryState state) {
-    final date = tab == 2 ? historyDay : localDay(DateTime.now());
+    final date = tab == 3 ? historyDay : localDay(DateTime.now());
     final next = (state.patient, state.revision, date);
     if (request != next) {
       request = next;
@@ -534,7 +584,8 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                       onHistory:
                           disabled ? null : () => run(() => showRestocks(m)),
                       onStock: disabled ? null : (replace) => stock(m, replace),
-                      onArchive: disabled ? null : () => archive(m)),
+                      onArchive: disabled ? null : () => archive(m),
+                      onDelete: disabled ? null : () => deleteMedicine(m)),
             ] else ...[
               if (tab == 0) ...[
                 DailySummary(day: date, doses: doses),
@@ -567,7 +618,11 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           child: Center(
               child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: tab == 3 ? settings() : diary(state),
+            child: tab == 4
+                ? settings()
+                : tab == 2
+                    ? healthTab(state)
+                    : diary(state),
           ))),
       bottomNavigationBar: DecoratedBox(
         decoration:
@@ -585,6 +640,11 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                   Icons.medication_outlined,
                   Icons.medication_rounded,
                   'Medicines'
+                ),
+                (
+                  Icons.monitor_heart_outlined,
+                  Icons.monitor_heart_rounded,
+                  'Health'
                 ),
                 (Icons.history_rounded, Icons.history_rounded, 'History'),
                 (Icons.settings_outlined, Icons.settings_rounded, 'Settings'),

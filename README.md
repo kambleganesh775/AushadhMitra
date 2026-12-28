@@ -16,19 +16,30 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
   - **Syrup** automatically tracks quantities in **`ml`**.
   - **Other** allows entering a custom unit (e.g. drops, puffs, sachets).
   - Supports decimals (e.g. `0.5` tablet) and Devanagari digits (`०–९`).
+- **Medicine course (`Lifetime` or `Course days`):** Choose ongoing **Lifetime** medicines or set a fixed number of **Course days** (auto-calculates the inclusive **End date** and displays it on each medicine card).
+- **Delete medicines:** Permanently delete active or archived medicines (along with their dose history and restock records) via the **`⋮` → Delete** menu with confirmation.
+- **Health Tracking (Blood Pressure & Blood Sugar):**
+  - Record multiple daily **BP** (`SYS`, `DIA`, optional `Pulse`, date/time, notes) and **Blood Sugar** (`mg/dL` / `mmol/L` with live unit conversion, `Fasting`, `Before Meal`, `After Meal`, `Random`, `Bedtime`, date/time, notes) readings per profile.
+  - **Health dashboard** with latest reading, visual status indicator, average, min–max range, pulse average, and total record count.
+  - **Date filters:** **Daily**, **Weekly**, **Monthly**, **Quarterly**, **Yearly**, and **Custom** date range.
+  - **Interactive trend charts** (`CustomPaint` with tap/drag tooltips) to switch between BP (`SYS`/`DIA`) and Blood Sugar trends.
+  - **PDF Health Reports:** Export printable A4 PDF reports for the selected period including patient details, summary stats, vector trend charts, and full BP/Sugar reading tables.
 - **Schedules & history:** Daily, alternate-day, and weekly schedules with multiple reminder times per day. Confirm **Taken**, **Skip**, or **Undo** directly from **Today** or **History**.
 - **Stock & restock tracking:** Track **Qty**, low-stock alerts, **Date added**, and **Restock history**. Use **⋮ → Edit Qty** to correct stock without logging a refill.
 - **Device alarm reminders:** Uses the phone's **default alarm ringtone** (alarm audio stream) with multi-pulse vibration and a safe fallback to the system sound if a device rejects the ringtone URI. Lock-screen notifications hide medicine names and dose instructions (`NotificationVisibility.private`).
 - **Languages:** English (default), Marathi (`मराठी`), and Hindi (`हिंदी`).
 - **Streamlined home screen:** Reminder status, test notification, and exact-alarm controls live under **Settings → Notifications**.
-- **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB).
+- **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
+- **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
 
 ## Current Build Status (`v1.1.0+4`)
 
 - **Package / Bundle ID:** `org.aushadh.aushadh_mitra` (Android) / `org.aushadh.aushadhMitra` (iOS)
 - **Version:** `1.1.0+4` (see `pubspec.yaml`)
 - **Static analysis:** `flutter analyze` — **0 issues**
-- **Automated tests:** `flutter test` — **18/18 passing** (including unit, backup, restock, schedule, and widget tests)
+- **Automated tests:** `flutter test` — **20/20 passing** (unit, backup v3, restock, schedule, health tracking/PDF, and widget tests)
+- **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
+- **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
 - **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**46.31 MB**, signature verified with `jarsigner`).
 - **Local test APK:** `build/app/outputs/flutter-apk/app-release.apk` (**59.13 MB**, debug-signed via `-PlocalTestApk=true`).

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'database.dart';
+import 'health.dart';
 import 'schedule.dart';
 
 typedef Data = Map<String, dynamic>;
@@ -152,7 +153,7 @@ class Repository {
   }
 
   Future<void> clearDiary() => db.transaction(() async {
-    for (final table in ['restocks', 'doses', 'medicines', 'patients']) {
+    for (final table in ['health_records', 'restocks', 'doses', 'medicines', 'patients']) {
       await db.customStatement('DELETE FROM $table');
     }
     // Keep medicine IDs monotonic so old notification payloads cannot be reused.
@@ -167,6 +168,127 @@ class Repository {
       await db.customStatement("DELETE FROM doses WHERE medicine=? AND status='Pending' AND due>=?", [id, now]);
     });
   }
+
+  Future<void> deleteMedicine(int id) => db.transaction(() async {
+    await db.customStatement('DELETE FROM restocks WHERE medicine=?', [id]);
+    await db.customStatement('DELETE FROM doses WHERE medicine=?', [id]);
+    await db.customStatement('DELETE FROM medicines WHERE id=?', [id]);
+  });
+
+  // ---- Health Tracking (Blood Pressure & Blood Sugar) ----
+
+  Future<List<Data>> healthRecordsFor(
+    int patient, {
+    DateTime? start,
+    DateTime? end,
+  }) {
+    if (start != null && end != null) {
+      return query(
+        'SELECT * FROM health_records WHERE patient=? AND day>=? AND day<=? ORDER BY recorded_at DESC, id DESC',
+        [patient, dayKey(start), dayKey(end)],
+      );
+    }
+    return query(
+      'SELECT * FROM health_records WHERE patient=? ORDER BY recorded_at DESC, id DESC',
+      [patient],
+    );
+  }
+
+  void _validateBp(int systolic, int diastolic, int? pulse) {
+    if (systolic < 40 || systolic > 300 || diastolic < 20 || diastolic > 200 ||
+        diastolic >= systolic) {
+      throw ArgumentError('Invalid blood pressure reading');
+    }
+    if (pulse != null && (pulse < 25 || pulse > 250)) {
+      throw ArgumentError('Invalid pulse rate');
+    }
+  }
+
+  void _validateSugar(double glucose, String unit, String type) {
+    if (!sugarUnits.contains(unit) || !sugarTypes.contains(type) ||
+        !glucose.isFinite || glucose <= 0) {
+      throw ArgumentError('Invalid blood sugar reading');
+    }
+    final mgDl = unit == 'mmol/L' ? mmolLToMgDl(glucose) : glucose;
+    if (mgDl < 20 || mgDl > 800) {
+      throw ArgumentError('Blood sugar reading out of range');
+    }
+  }
+
+  Future<void> saveBpRecord({
+    int? id,
+    required int patient,
+    required int systolic,
+    required int diastolic,
+    int? pulse,
+    required DateTime recordedAt,
+    String notes = '',
+  }) async {
+    _validateBp(systolic, diastolic, pulse);
+    final ts = recordedAt.millisecondsSinceEpoch;
+    final day = dayKey(recordedAt);
+    final trimmed = notes.trim();
+    if (id == null) {
+      await db.customStatement(
+        'INSERT INTO health_records(patient,kind,recorded_at,day,systolic,diastolic,pulse,notes) VALUES (?,?,?,?,?,?,?,?)',
+        [patient, 'bp', ts, day, systolic, diastolic, pulse, trimmed],
+      );
+    } else {
+      await db.customStatement(
+        'UPDATE health_records SET recorded_at=?,day=?,systolic=?,diastolic=?,pulse=?,glucose=NULL,glucose_unit=NULL,glucose_type=NULL,notes=? WHERE id=? AND patient=?',
+        [ts, day, systolic, diastolic, pulse, trimmed, id, patient],
+      );
+    }
+  }
+
+  Future<void> saveSugarRecord({
+    int? id,
+    required int patient,
+    required double glucose,
+    required String unit,
+    required String type,
+    required DateTime recordedAt,
+    String notes = '',
+  }) async {
+    _validateSugar(glucose, unit, type);
+    final ts = recordedAt.millisecondsSinceEpoch;
+    final day = dayKey(recordedAt);
+    final trimmed = notes.trim();
+    if (id == null) {
+      await db.customUpdate(
+        'INSERT INTO health_records(patient,kind,recorded_at,day,glucose,glucose_unit,glucose_type,notes) VALUES (?,?,?,?,?,?,?,?)',
+        variables: [
+          Variable<int>(patient),
+          const Variable<String>('sugar'),
+          Variable<int>(ts),
+          Variable<String>(day),
+          Variable<double>(glucose),
+          Variable<String>(unit),
+          Variable<String>(type),
+          Variable<String>(trimmed),
+        ],
+      );
+    } else {
+      await db.customUpdate(
+        'UPDATE health_records SET recorded_at=?,day=?,systolic=NULL,diastolic=NULL,pulse=NULL,glucose=?,glucose_unit=?,glucose_type=?,notes=? WHERE id=? AND patient=?',
+        variables: [
+          Variable<int>(ts),
+          Variable<String>(day),
+          Variable<double>(glucose),
+          Variable<String>(unit),
+          Variable<String>(type),
+          Variable<String>(trimmed),
+          Variable<int>(id),
+          Variable<int>(patient),
+        ],
+      );
+    }
+  }
+
+  Future<void> deleteHealthRecord(int id, int patient) => db.customUpdate(
+        'DELETE FROM health_records WHERE id=? AND patient=?',
+        variables: [Variable<int>(id), Variable<int>(patient)],
+      );
 
   // Future notification candidates are calculated without writing future intake records.
   Future<List<Data>> upcoming({int days = 14, int limit = 48}) async {
@@ -208,10 +330,12 @@ class Repository {
     'restocks': ['id', 'medicine', 'day', 'amount'],
     'doses': ['dose_key','medicine','patient','name','label','quantity','unit','due','day',
       'time','status','taken_at','deducted'],
+    'health_records': ['id','patient','kind','recorded_at','day','systolic','diastolic',
+      'pulse','glucose','glucose_unit','glucose_type','notes'],
   };
 
   Future<Map<String, dynamic>> exportData() async => db.transaction(() async {
-    final result = <String, dynamic>{'version': 2};
+    final result = <String, dynamic>{'version': 3};
     for (final table in columns.keys) {
       result[table] = await query('SELECT * FROM $table');
     }
@@ -220,9 +344,11 @@ class Repository {
 
   Future<void> restoreData(Map<String, dynamic> data) async {
     if (data['version'] == 1) {
-      // Older backups have quantities but no record of individual refills.
-      data = {...data, 'restocks': const []};
-    } else if (data['version'] != 2) {
+      // Older backups have quantities but no record of individual refills or health records.
+      data = {...data, 'restocks': const [], 'health_records': const []};
+    } else if (data['version'] == 2) {
+      data = {...data, 'health_records': const []};
+    } else if (data['version'] != 3) {
       throw FormatException('Unsupported backup');
     }
     for (final entry in columns.entries) {
@@ -293,11 +419,35 @@ class Repository {
           }
           DateTime.parse(raw['day'] as String);
         }
+        if (entry.key == 'health_records') {
+          if (raw['id'] is! int || raw['id'] <= 0 || raw['patient'] is! int ||
+              !['bp', 'sugar'].contains(raw['kind']) ||
+              raw['recorded_at'] is! int || raw['day'] is! String ||
+              raw['notes'] is! String) {
+            throw FormatException('Invalid health record');
+          }
+          DateTime.parse(raw['day'] as String);
+          if (raw['kind'] == 'bp') {
+            if (raw['systolic'] is! int || raw['diastolic'] is! int ||
+                (raw['pulse'] != null && raw['pulse'] is! int)) {
+              throw FormatException('Invalid BP record');
+            }
+            _validateBp(raw['systolic'] as int, raw['diastolic'] as int,
+                raw['pulse'] as int?);
+          } else {
+            if (raw['glucose'] is! num || raw['glucose_unit'] is! String ||
+                raw['glucose_type'] is! String) {
+              throw FormatException('Invalid sugar record');
+            }
+            _validateSugar((raw['glucose'] as num).toDouble(),
+                raw['glucose_unit'] as String, raw['glucose_type'] as String);
+          }
+        }
       }
     }
     if ((data['patients'] as List).isEmpty) throw FormatException('No patients');
     await db.transaction(() async {
-      for (final table in ['restocks','doses','medicines','patients']) {
+      for (final table in ['health_records','restocks','doses','medicines','patients']) {
         await db.customStatement('DELETE FROM $table');
       }
       for (final entry in columns.entries) {

@@ -1,0 +1,681 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/health.dart';
+import '../data/repository.dart';
+import '../data/schedule.dart';
+import '../services/backup_files.dart';
+import '../services/controller.dart';
+import '../services/health_pdf.dart';
+import 'design.dart';
+import 'diary_cards.dart';
+import 'health_chart.dart';
+import 'health_form.dart';
+import 'strings.dart';
+
+class HealthPage extends ConsumerStatefulWidget {
+  const HealthPage({
+    super.key,
+    required this.patient,
+    required this.patientName,
+    required this.onPatientTap,
+  });
+
+  final int patient;
+  final String patientName;
+  final VoidCallback? onPatientTap;
+
+  @override
+  ConsumerState<HealthPage> createState() => _HealthPageState();
+}
+
+class _HealthPageState extends ConsumerState<HealthPage> {
+  HealthPeriod period = HealthPeriod.weekly;
+  DateTime anchor = localDay(DateTime.now());
+  DateTime? customStart;
+  DateTime? customEnd;
+  String chartKind = 'bp';
+  String sugarUnit = 'mg/dL';
+  bool exporting = false;
+  int revision = 0;
+  (int, String, String, int)? _requestKey;
+  Future<List<Data>>? _recordsFuture;
+
+  String t(String s) => context.tr(s);
+
+  (DateTime, DateTime) get bounds => periodBounds(
+        period,
+        anchor: anchor,
+        customStart: customStart,
+        customEnd: customEnd,
+      );
+
+  Future<void> openForm({String initialKind = 'bp', Data? existing}) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => HealthRecordForm(
+          patient: widget.patient,
+          patientName: widget.patientName,
+          initialKind: initialKind,
+          defaultSugarUnit: sugarUnit,
+          existing: existing,
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() => revision++);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('Health record saved.'))),
+      );
+    }
+  }
+
+  Future<void> deleteRecord(Data r) async {
+    final confirm = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(t('Delete health record?')),
+            content: Text(
+              r['kind'] == 'bp'
+                  ? '${r['systolic']}/${r['diastolic']} mmHg'
+                  : '${formatGlucose((r['glucose'] as num).toDouble(), r['glucose_unit'] as String)} ${r['glucose_unit']}',
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: Text(t('Cancel'))),
+              FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(c).colorScheme.error),
+                  onPressed: () => Navigator.pop(c, true),
+                  child: Text(t('Delete'))),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirm || !mounted) return;
+    await ref
+        .read(repoProvider)
+        .deleteHealthRecord(r['id'] as int, widget.patient);
+    if (!mounted) return;
+    setState(() => revision++);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t('Health record deleted.'))),
+    );
+  }
+
+  Future<void> pickCustomRange() async {
+    final (s, e) = bounds;
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDateRange: DateTimeRange(start: s, end: e),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      period = HealthPeriod.custom;
+      customStart = picked.start;
+      customEnd = picked.end;
+    });
+  }
+
+  Future<void> exportPdf(List<Data> records) async {
+    if (exporting) return;
+    setState(() => exporting = true);
+    try {
+      final (start, end) = bounds;
+      final bytes = await buildHealthReportPdf(
+        patientName: widget.patientName,
+        period: period,
+        start: start,
+        end: end,
+        records: records,
+        sugarUnit: sugarUnit,
+      );
+      final name =
+          'Aushadh-Mitra-Health-${period.name}-${dayKey(start)}-to-${dayKey(end)}.pdf';
+      final saved = await BackupFiles.savePdf(bytes, name);
+      if (mounted && saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('PDF report saved.'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('Could not export PDF report.'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
+  Color _toneColor(HealthTone tone) => switch (tone) {
+        HealthTone.normal => teal,
+        HealthTone.elevated => amber,
+        HealthTone.high => const Color(0xffb42318),
+        HealthTone.low => const Color(0xff38598e),
+      };
+
+  Color _toneBg(HealthTone tone) => switch (tone) {
+        HealthTone.normal => mint,
+        HealthTone.elevated => cream,
+        HealthTone.high => const Color(0xfffdecec),
+        HealthTone.low => const Color(0xffe9f1fe),
+      };
+
+  String _rangeLabel(BuildContext context, DateTime start, DateTime end) {
+    final local = MaterialLocalizations.of(context);
+    if (dayDistance(start, end) == 0) {
+      return local.formatShortDate(start);
+    }
+    return '${local.formatShortDate(start)} – ${local.formatShortDate(end)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (start, end) = bounds;
+    final repo = ref.watch(repoProvider);
+    final reqKey = (widget.patient, dayKey(start), dayKey(end), revision);
+    if (_requestKey != reqKey || _recordsFuture == null) {
+      _requestKey = reqKey;
+      _recordsFuture = repo.healthRecordsFor(
+        widget.patient,
+        start: start,
+        end: end,
+      );
+    }
+    return FutureBuilder<List<Data>>(
+      key: ValueKey(reqKey),
+      future: _recordsFuture,
+      builder: (context, snap) {
+        final records = snap.data ?? const <Data>[];
+        final bpStats = BpStats.compute(records);
+        final sugarStats = SugarStats.compute(records, sugarUnit);
+        final bpChart = buildBpChart(records, period);
+        final sugarChart = buildSugarChart(records, period, sugarUnit);
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            PatientHeader(
+              name: widget.patientName,
+              onTap: widget.onPatientTap,
+            ),
+            SectionTitle(
+              t('Health'),
+              action: OverflowBar(spacing: 8, children: [
+                OutlinedButton.icon(
+                  onPressed: exporting || !snap.hasData
+                      ? null
+                      : () => exportPdf(records),
+                  icon: exporting
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.picture_as_pdf_outlined, size: 19),
+                  label: Text(t('PDF')),
+                ),
+                FilledButton.icon(
+                  onPressed: () => openForm(initialKind: chartKind),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(t('Add')),
+                ),
+              ]),
+            ),
+
+            // Period filters
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  for (final p in HealthPeriod.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(t(p.label)),
+                        selected: period == p,
+                        selectedColor: mint,
+                        onSelected: (_) {
+                          if (p == HealthPeriod.custom) {
+                            pickCustomRange();
+                          } else {
+                            setState(() => period = p);
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Date range navigator
+            Panel(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: t('Previous'),
+                    onPressed: period == HealthPeriod.custom
+                        ? pickCustomRange
+                        : () =>
+                            setState(() => anchor = shiftAnchor(period, anchor, -1)),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Expanded(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                      label: Text(
+                        _rangeLabel(context, start, end),
+                        textAlign: TextAlign.center,
+                      ),
+                      onPressed: period == HealthPeriod.custom
+                          ? pickCustomRange
+                          : () async {
+                              final d = await showDatePicker(
+                                context: context,
+                                initialDate: anchor,
+                                firstDate: DateTime(2000),
+                                lastDate:
+                                    DateTime.now().add(const Duration(days: 1)),
+                              );
+                              if (d != null && mounted) {
+                                setState(() => anchor = d);
+                              }
+                            },
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: t('Next'),
+                    onPressed: period == HealthPeriod.custom
+                        ? pickCustomRange
+                        : () =>
+                            setState(() => anchor = shiftAnchor(period, anchor, 1)),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
+              ),
+            ),
+
+            if (snap.hasError)
+              Panel(
+                child: Column(children: [
+                  Text(t('Unable to load records')),
+                  TextButton.icon(
+                    onPressed: () => setState(() => revision++),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(t('Retry')),
+                  ),
+                ]),
+              )
+            else if (!snap.hasData)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else ...[
+              // Dashboard KPI cards
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 480;
+                  final bpCard = _SummaryCard(
+                    icon: Icons.favorite_outline_rounded,
+                    title: t('Blood Pressure'),
+                    value: bpStats == null
+                        ? '—'
+                        : '${bpStats.latest['systolic']}/${bpStats.latest['diastolic']}',
+                    unit: bpStats == null ? '' : 'mmHg',
+                    status: bpStats == null
+                        ? null
+                        : bpStatus(
+                            bpStats.latest['systolic'] as int,
+                            bpStats.latest['diastolic'] as int,
+                          ),
+                    lines: bpStats == null
+                        ? [t('No BP records')]
+                        : [
+                            "${t('Average')} · ${bpStats.avgSys.round()}/${bpStats.avgDia.round()} mmHg",
+                            "${t('Range')} · ${bpStats.minSys}/${bpStats.minDia}–${bpStats.maxSys}/${bpStats.maxDia}",
+                            if (bpStats.avgPulse != null)
+                              "${t('Pulse Rate')} · ${bpStats.avgPulse!.round()} BPM",
+                            "${t('Records')} · ${bpStats.count}",
+                          ],
+                    toneColor: _toneColor,
+                    toneBg: _toneBg,
+                    onAdd: () => openForm(initialKind: 'bp'),
+                  );
+
+                  final sugarCard = _SummaryCard(
+                    icon: Icons.water_drop_outlined,
+                    title: t('Blood Sugar'),
+                    value: sugarStats == null
+                        ? '—'
+                        : formatGlucose(sugarStats.latestValue, sugarUnit),
+                    unit: sugarStats == null ? '' : sugarUnit,
+                    status: sugarStats == null
+                        ? null
+                        : sugarStatus(
+                            glucoseInUnit(sugarStats.latest, 'mg/dL'),
+                            sugarStats.latest['glucose_type'] as String? ??
+                                'Random',
+                          ),
+                    lines: sugarStats == null
+                        ? [t('No sugar records')]
+                        : [
+                            "${t('Average')} · ${formatGlucose(sugarStats.avg, sugarUnit)} $sugarUnit",
+                            "${t('Range')} · ${formatGlucose(sugarStats.min, sugarUnit)}–${formatGlucose(sugarStats.max, sugarUnit)}",
+                            "${t('Records')} · ${sugarStats.count}",
+                          ],
+                    toneColor: _toneColor,
+                    toneBg: _toneBg,
+                    onAdd: () => openForm(initialKind: 'sugar'),
+                  );
+
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: bpCard),
+                        const SizedBox(width: 12),
+                        Expanded(child: sugarCard),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [bpCard, sugarCard],
+                  );
+                },
+              ),
+
+              // Trend charts
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionTitle(
+                      t('Trends'),
+                      icon: Icons.show_chart_rounded,
+                      action: SegmentedButton<String>(
+                        segments: [
+                          ButtonSegment(
+                            value: 'bp',
+                            label: Text(t('BP')),
+                          ),
+                          ButtonSegment(
+                            value: 'sugar',
+                            label: Text(t('Sugar')),
+                          ),
+                        ],
+                        selected: {chartKind},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (s) =>
+                            setState(() => chartKind = s.first),
+                      ),
+                    ),
+                    if (chartKind == 'sugar')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Wrap(spacing: 8, children: [
+                          for (final u in sugarUnits)
+                            ChoiceChip(
+                              label: Text(u),
+                              selected: sugarUnit == u,
+                              selectedColor: mint,
+                              onSelected: (_) =>
+                                  setState(() => sugarUnit = u),
+                            ),
+                        ]),
+                      ),
+                    if ((chartKind == 'bp' ? bpChart : sugarChart).isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          t('No readings in this period to chart.'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: muted),
+                        ),
+                      )
+                    else if (chartKind == 'bp')
+                      HealthTrendChart(
+                        points: bpChart,
+                        primaryColor: const Color(0xffc04a2b),
+                        primaryLabel: 'SYS',
+                        secondaryColor: teal,
+                        secondaryLabel: 'DIA',
+                        unit: 'mmHg',
+                      )
+                    else
+                      HealthTrendChart(
+                        points: sugarChart,
+                        primaryColor: teal,
+                        primaryLabel: t('Blood Sugar'),
+                        unit: sugarUnit,
+                      ),
+                  ],
+                ),
+              ),
+
+              // Records history list
+              SectionTitle(
+                '${t('Records')} (${records.length})',
+              ),
+              if (records.isEmpty)
+                Panel(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CircleAvatar(
+                        radius: 28,
+                        backgroundColor: mint,
+                        child: Icon(Icons.monitor_heart_outlined,
+                            color: teal, size: 30),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        t('No health records yet'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t('Add your first BP or blood sugar reading to see trends.'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: muted),
+                      ),
+                      const SizedBox(height: 16),
+                      OverflowBar(
+                        alignment: MainAxisAlignment.center,
+                        spacing: 10,
+                        overflowSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => openForm(initialKind: 'bp'),
+                            icon: const Icon(Icons.favorite_outline_rounded),
+                            label: Text(t('Add BP')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => openForm(initialKind: 'sugar'),
+                            icon: const Icon(Icons.water_drop_outlined),
+                            label: Text(t('Add Sugar')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              else
+                for (final r in records) _buildRecordCard(context, r),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRecordCard(BuildContext context, Data r) {
+    final isBp = r['kind'] == 'bp';
+    final dt = DateTime.fromMillisecondsSinceEpoch(r['recorded_at'] as int);
+    final status = isBp
+        ? bpStatus(r['systolic'] as int, r['diastolic'] as int)
+        : sugarStatus(
+            glucoseInUnit(r, 'mg/dL'),
+            r['glucose_type'] as String? ?? 'Random',
+          );
+    final title = isBp
+        ? '${r['systolic']}/${r['diastolic']} mmHg'
+        : '${formatGlucose(glucoseInUnit(r, sugarUnit), sugarUnit)} $sugarUnit';
+    final subtitle = isBp
+        ? [
+            dateAndTime(context, dt),
+            if (r['pulse'] != null) '${r['pulse']} BPM',
+          ].join(' · ')
+        : '${dateAndTime(context, dt)} · ${t(r['glucose_type'] as String? ?? 'Random')}';
+    final notes = r['notes'] as String? ?? '';
+
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: isBp ? const Color(0xfffdecec) : mint,
+                child: Icon(
+                  isBp
+                      ? Icons.favorite_outline_rounded
+                      : Icons.water_drop_outlined,
+                  color: isBp ? const Color(0xffc04a2b) : teal,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    Text(subtitle,
+                        style: const TextStyle(color: muted, fontSize: 13)),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text(t('Edit'))),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      t('Delete'),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                ],
+                onSelected: (v) => v == 'edit'
+                    ? openForm(existing: r)
+                    : deleteRecord(r),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusLabel(
+                t(status.label),
+                Icons.circle,
+                color: _toneColor(status.tone),
+                background: _toneBg(status.tone),
+              ),
+              if (notes.isNotEmpty)
+                Text(notes, style: const TextStyle(color: muted)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.status,
+    required this.lines,
+    required this.toneColor,
+    required this.toneBg,
+    required this.onAdd,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final String unit;
+  final HealthStatus? status;
+  final List<String> lines;
+  final Color Function(HealthTone) toneColor;
+  final Color Function(HealthTone) toneBg;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: teal, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(title, style: theme.labelLarge)),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: context.tr('Add'),
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_circle_outline_rounded, color: teal),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(value, style: theme.headlineSmall),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(unit, style: const TextStyle(color: muted)),
+              ],
+            ],
+          ),
+          if (status != null) ...[
+            const SizedBox(height: 8),
+            StatusLabel(
+              context.tr(status!.label),
+              Icons.health_and_safety_outlined,
+              color: toneColor(status!.tone),
+              background: toneBg(status!.tone),
+            ),
+          ],
+          const SizedBox(height: 10),
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(l, style: const TextStyle(color: muted, fontSize: 13)),
+            ),
+        ],
+      ),
+    );
+  }
+}

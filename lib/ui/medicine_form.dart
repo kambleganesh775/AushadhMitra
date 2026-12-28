@@ -23,10 +23,12 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
   final stock = TextEditingController(text: '30');
   final low = TextEditingController(text: '5');
   final notes = TextEditingController();
+  final courseDays = TextEditingController();
   late final int patient;
   DateTime? selectedStart;
   DateTime get start => selectedStart ?? localDay(DateTime.now());
   DateTime? end;
+  String courseMode = 'Lifetime';
   String medicineType = 'Tablet';
   String frequency = 'Daily';
   final times = <String>['08:00'];
@@ -78,10 +80,39 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
 
   @override
   void dispose() {
-    for (final c in [name, dose, quantity, unit, stock, low, notes]) {
+    for (final c in [name, dose, quantity, unit, stock, low, notes, courseDays]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _syncEndFromCourse() {
+    if (courseMode != 'Course days') {
+      end = null;
+      return;
+    }
+    final n = parseAmount(courseDays.text);
+    if (n != null && n.isFinite && n >= 1 && n == n.roundToDouble()) {
+      final days = n.toInt();
+      end = DateTime(start.year, start.month, start.day + days - 1);
+    } else {
+      end = null;
+    }
+  }
+
+  void selectCourseMode(String mode) {
+    if (mode == courseMode) return;
+    setState(() {
+      courseMode = mode;
+      if (mode == 'Lifetime') {
+        end = null;
+      } else {
+        if (courseDays.text.trim().isEmpty) {
+          courseDays.text = '5';
+        }
+        _syncEndFromCourse();
+      }
+    });
   }
 
   Future<void> date(bool isStart) async {
@@ -94,9 +125,12 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
       setState(() {
         if (isStart) {
           selectedStart = d;
+          if (courseMode == 'Course days') _syncEndFromCourse();
         } else {
           selectedStart ??= start;
           end = d;
+          courseMode = 'Course days';
+          courseDays.text = '${dayDistance(start, d) + 1}';
         }
       });
     }
@@ -275,6 +309,70 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                           field('Medicine name', name),
                           field('Dose instructions', dose),
                           field('Notes', notes),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(t('Medicine course'),
+                                style:
+                                    Theme.of(context).textTheme.titleMedium),
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Wrap(spacing: 8, runSpacing: 4, children: [
+                              for (final mode in const [
+                                'Lifetime',
+                                'Course days'
+                              ])
+                                ChoiceChip(
+                                  label: Text(t(mode)),
+                                  selected: courseMode == mode,
+                                  selectedColor: mint,
+                                  onSelected: (_) => selectCourseMode(mode),
+                                ),
+                            ]),
+                          ),
+                          if (courseMode == 'Course days') ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12, bottom: 4),
+                              child: TextFormField(
+                                controller: courseDays,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  labelText: t('Course days'),
+                                  suffixText: t('days'),
+                                ),
+                                onChanged: (_) =>
+                                    setState(_syncEndFromCourse),
+                                validator: (value) {
+                                  if (courseMode != 'Course days') return null;
+                                  if (value == null || value.trim().isEmpty) {
+                                    return t('Required');
+                                  }
+                                  final n = parseAmount(value);
+                                  if (n == null ||
+                                      !n.isFinite ||
+                                      n < 1 ||
+                                      n != n.roundToDouble()) {
+                                    return t('Enter 1 or more days');
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            if (end != null)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  "${t('End date')} · ${local.formatShortDate(end!)}",
+                                  style: const TextStyle(
+                                      color: muted, fontSize: 13),
+                                ),
+                              ),
+                          ],
                         ])),
                         Panel(
                             child: Column(
@@ -297,8 +395,11 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                       ? IconButton(
                                           tooltip: t('Remove'),
                                           icon: const Icon(Icons.clear),
-                                          onPressed: () =>
-                                              setState(() => end = null))
+                                          onPressed: () => setState(() {
+                                                end = null;
+                                                courseMode = 'Lifetime';
+                                                courseDays.clear();
+                                              }))
                                       : const Icon(Icons.chevron_right_rounded),
                                 ),
                               const Divider(),

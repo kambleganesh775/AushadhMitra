@@ -53,27 +53,49 @@ class Restocks extends Table {
   RealColumn get amount => real()();
 }
 
-@DriftDatabase(tables: [Patients, Medicines, Doses, Restocks])
+@TableIndex(name: 'health_patient_recorded', columns: {#patient, #recordedAt})
+class HealthRecords extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get patient => integer().references(Patients, #id)();
+  TextColumn get kind => text()(); // 'bp' or 'sugar'
+  IntColumn get recordedAt => integer()();
+  TextColumn get day => text()();
+  IntColumn get systolic => integer().nullable()();
+  IntColumn get diastolic => integer().nullable()();
+  IntColumn get pulse => integer().nullable()();
+  RealColumn get glucose => real().nullable()();
+  TextColumn get glucoseUnit => text().nullable()();
+  TextColumn get glucoseType => text().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+@DriftDatabase(tables: [Patients, Medicines, Doses, Restocks, HealthRecords])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'aushadh_mitra'));
   AppDatabase.forTesting(super.executor);
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
-      await m.createAll();
-      await customStatement('CREATE INDEX dose_day ON doses(patient, day, due)');
-      await customStatement("INSERT INTO patients(name) VALUES ('My profile')");
-    },
-    onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        await m.createTable(restocks);
-        await m.createIndex(restockMedicine);
-      }
-    },
-    beforeOpen: (_) async {
-      await customStatement('PRAGMA foreign_keys = ON');
-    },
-  );
+        onCreate: (m) async {
+          await m.createAll();
+          await customStatement(
+              'CREATE INDEX dose_day ON doses(patient, day, due)');
+          await customStatement(
+              "INSERT INTO patients(name) VALUES ('My profile')");
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(restocks);
+            await m.createIndex(restockMedicine);
+          }
+          if (from < 3) {
+            await m.createTable(healthRecords);
+            await m.createIndex(healthPatientRecorded);
+          }
+        },
+        beforeOpen: (_) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
 }

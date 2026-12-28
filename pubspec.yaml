@@ -18,6 +18,9 @@ dependencies:
   cryptography: 2.7.0
   file_picker: 10.3.3
   shared_preferences: 2.5.3
+  pdf: 3.11.3
+dependency_overrides:
+  image: 4.5.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

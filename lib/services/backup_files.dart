@@ -35,6 +35,22 @@ class BackupFiles {
         null;
   }
 
+  static Future<bool> savePdf(Uint8List bytes, String fileName) async {
+    if (bytes.length > _limit) throw const BackupTooLarge();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return await _android.invokeMethod<bool>('save', {
+            'name': fileName,
+            'bytes': bytes,
+            'limit': _limit,
+            'mime': 'application/pdf',
+          }) ??
+          false;
+    }
+    return await FilePicker.platform
+            .saveFile(fileName: fileName, bytes: bytes) !=
+        null;
+  }
+
   static Future<BackupDocument?> open() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
