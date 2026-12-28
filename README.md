@@ -1,6 +1,6 @@
 # Aushadh Mitra — Flutter
 
-Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite), Riverpod, local notifications, and password-encrypted local backups.
+Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for Android and iPhone. Built with Flutter, Drift (SQLite), Riverpod, local notifications, PDF reports, and password-encrypted local backups.
 
 ## Download Android APK
 
@@ -20,7 +20,7 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
 | :---: | :---: | :---: | :---: |
 | <img src="docs/ui/en/empty.png" width="200" alt="Empty diary screen" /> | <img src="docs/ui/en/restock.png" width="200" alt="Restock dialog" /> | <img src="docs/ui/en/settings.png" width="200" alt="Settings screen" /> | <img src="docs/ui/en/backup.png" width="200" alt="Encrypted backup dialog" /> |
 
-*Preview images are from the English interface; the app also supports Marathi (`मराठी`) and Hindi (`हिंदी`).*
+*Preview images are from an earlier English build (`v1.0.x`), before the **Health** tab, **Medicine course**, and **Delete** menu were added. The app supports English, Marathi (`मराठी`), and Hindi (`हिंदी`).*
 
 ## Features
 
@@ -33,7 +33,7 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
 - **Medicine course (`Lifetime` or `Course days`):** Choose ongoing **Lifetime** medicines or set a fixed number of **Course days** (auto-calculates the inclusive **End date** and displays it on each medicine card).
 - **Delete medicines:** Permanently delete active or archived medicines (along with their dose history and restock records) via the **`⋮` → Delete** menu with confirmation.
 - **Health Tracking (Blood Pressure & Blood Sugar):**
-  - Record multiple daily **BP** (`SYS`, `DIA`, optional `Pulse`, date/time, notes) and **Blood Sugar** (`mg/dL` / `mmol/L` with live unit conversion, `Fasting`, `Before Meal`, `After Meal`, `Random`, `Bedtime`, date/time, notes) readings per profile.
+  - Record multiple daily **BP** (`SYS`, `DIA`, optional `Pulse`, date/time, notes) and **Blood Sugar** (default **`mg/dL`**, optional `mmol/L` with live unit conversion, `Fasting`, `Before Meal`, `After Meal`, `Random`, `Bedtime`, date/time, notes) readings per profile.
   - **Health dashboard** with latest reading, visual status indicator, average, min–max range, pulse average, and total record count.
   - **Date filters:** **Daily**, **Weekly**, **Monthly**, **Quarterly**, **Yearly**, and **Custom** date range.
   - **Interactive trend charts** (`CustomPaint` with tap/drag tooltips) to switch between BP (`SYS`/`DIA`) and Blood Sugar trends.
@@ -55,7 +55,7 @@ Offline medicine diary for Android and iPhone. Built with Flutter, Drift (SQLite
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
-- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**46.31 MB**, signature verified with `jarsigner`).
+- **Play Store bundle:** The previously signed `build/app/outputs/bundle/release/app-release.aab` (46.31 MB) was built at **`v1.1.0+4`**; rebuild with `flutter build appbundle --release` before uploading **`v1.2.0+5`** to Google Play.
 - **Local test APK:** `releases/Aushadh-Mitra-v1.2.0.apk` (**61.85 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
