@@ -14,7 +14,7 @@ val localTestApk = providers.gradleProperty("localTestApk").orNull == "true"
 
 android {
     namespace = "org.aushadh.aushadh_mitra"
-    compileSdk = maxOf(flutter.compileSdkVersion, 36)
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -30,7 +30,7 @@ android {
     defaultConfig {
         applicationId = "org.aushadh.aushadh_mitra"
         minSdk = flutter.minSdkVersion
-        targetSdk = maxOf(flutter.targetSdkVersion, 36)
+        targetSdk = maxOf(flutter.targetSdkVersion, 37)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

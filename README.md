@@ -54,14 +54,14 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 - **Automated tests:** `flutter test` — **20/20 passing** (unit, backup v3, restock, schedule, health tracking/PDF, and widget tests)
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
-- **Android release build:** R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
+- **Android release build:** Targets **Android 17 (`compileSdk`/`targetSdk` 37)** with R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
 - **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**47.57 MB**, `v1.3.0+6`, signature verified with `jarsigner`).
 - **Local test APK:** `releases/Aushadh-Mitra-v1.3.0.apk` (**61.88 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
 ## Setup & Checks
 
-Requires Flutter (Dart `>=3.6.0 <4.0.0`), JDK 21, and the Android SDK (`compileSdk`/`targetSdk` 36).
+Requires Flutter (Dart `>=3.6.0 <4.0.0`), JDK 21, and the Android SDK (`compileSdk`/`targetSdk` 37 — Android 17).
 
 ```sh
 flutter doctor
