@@ -8,6 +8,15 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
   - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`), targets **Android 17 (API 37)**.
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
+## What's New in v1.6.x
+
+- **Camera Medicine Scanner (100% offline OCR):** Scan tablet strips, capsule strips, syrup bottles, or boxes right inside **Add / Edit medicine** to auto-fill the medicine name and detect **`Tablet (no)` / `Capsule (no)` / `Syrup (ml)`** — no internet needed, and temp photos are deleted right after scanning.
+- **BP & Blood Sugar Standard Reference Ranges:** Expandable color-coded adult guide for **BP (`mmHg`)** and **Blood Sugar (`mg/dL` / `mmol/L`)** (Fasting & After Meal / Random) inside the **Health** tab and inside every exported PDF report.
+- **Share PDF Reports (WhatsApp & others):** Tap **PDF** in the **Health** tab to **Share directly** via WhatsApp, Gmail, Telegram, Quick Share, etc. (native Android `FileProvider`) or **Save to device**.
+- **Spotlight Coach-Mark Guide Tour:** Updated 6-step interactive guide with spotlight cutout, anchored tooltip card, pointer arrow, and **Skip / Next / Done** controls.
+- **Direct First-Launch Reminder Prompt:** Immediately triggers Android's native notification permission prompt on first open before starting the guide tour.
+- **Stability & Dark Mode Fixes:** Fixed Dark Mode preset chip contrast, date-picker range bounds guards, null-safe PDF notes, live Health tab refresh after backup restore/delete, redundant DB query caching, and `I.P.`/`B.P.`/`U.S.P.` scanner regex handling.
+
 ## Screenshots
 
 ![Aushadh Mitra overview](docs/ui/en/overview.png)
@@ -20,7 +29,7 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 | :---: | :---: | :---: | :---: |
 | <img src="docs/ui/en/empty.png" width="200" alt="Empty diary screen" /> | <img src="docs/ui/en/restock.png" width="200" alt="Restock dialog" /> | <img src="docs/ui/en/settings.png" width="200" alt="Settings screen" /> | <img src="docs/ui/en/backup.png" width="200" alt="Encrypted backup dialog" /> |
 
-*Preview images are from an earlier English build (`v1.0.x`), before the **Health** tab, **Medicine course**, and **Delete** menu were added. The app supports English, Marathi (`मराठी`), and Hindi (`हिंदी`).*
+*Preview images are from an earlier English build (`v1.0.x`), before the **Health** tab, **Standard Reference Ranges**, **PDF Share**, **Camera Medicine Scanner**, **Medicine course**, and **Delete** menu were added. The app supports English, Marathi (`मराठी`), and Hindi (`हिंदी`).*
 
 ## Features
 
@@ -45,9 +54,9 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 - **Languages:** English (default), Marathi (`मराठी`), and Hindi (`हिंदी`).
 - **Streamlined home screen:** Reminder status, test notification, and exact-alarm controls live under **Settings → Notifications**.
 - **Automatic Dark Mode:** Follows your phone's system Light/Dark theme (`ThemeMode.system`) across all screens, forms, charts, dialogs, and popups.
-- **Camera Medicine Scanner (100% offline OCR):** Tap the scan icon inside **Add / Edit medicine** to capture or pick a photo of a tablet strip, capsule strip, syrup bottle, or box. On-device Google ML Kit OCR extracts ranked medicine name candidates (filtering out `MFG`, `EXP`, `MRP`, batch numbers, dates, and URLs), prioritizes large brand names on syrup bottles/boxes, auto-detects **`Tablet (no)` / `Capsule (no)` / `Syrup (ml)`**, and deletes the temporary photo immediately after reading.
+- **Camera Medicine Scanner (100% offline OCR):** Tap the scan icon inside **Add / Edit medicine** to capture or pick a photo of a tablet strip, capsule strip, syrup bottle, or box. On-device Google ML Kit OCR extracts the top 3 medicine name candidates (filtering out `MFG`, `EXP`, `MRP`, batch numbers, dates, URLs, and packaging labels, while falling back to generic names when no brand is found), auto-detects **`Tablet (no)` / `Capsule (no)` / `Syrup (ml)`**, and deletes the temporary photo immediately after reading.
 - **First-launch reminder permission prompt:** Directly triggers the system notification permission prompt on first open (followed by the guide tour), keeping onboarding fast and native.
-- **Interactive 6-step Coach-Mark Guide Tour:** Highlights the actual target buttons/tabs with a glowing ring, pointing hand icon, and compact floating tooltip (`Skip` / `Next` / `Done`) across `Patient Profile` → `Today's Doses` → `Medicines & Stock` → `Health Tracking & PDF` → `Dose History` → `Settings, Alarms & Backup`. Replay anytime under **Settings → App guide**.
+- **Interactive 6-step Spotlight Guide Tour:** Highlights the actual target buttons/tabs with a spotlight cutout, glowing ring, anchored tooltip card, and pointer arrow (`Skip` / `Next` / `Done`) across `Patient Profile` → `Today's Doses` → `Medicines & Stock` → `Health Tracking & PDF` → `Dose History` → `Settings, Alarms & Backup`. Replay anytime under **Settings → App guide**.
 - **Smooth UI Animations & Haptics:** Native Flutter transitions across tabs, forms, dose cards, progress bar, left-to-right animated BP/Sugar charts, popup guide tour steps, and dynamic form fields (respects system Reduce Motion).
 - **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
 - **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
@@ -118,6 +127,8 @@ flutter build ipa --release
 - All diary data stays in the local SQLite database on the device.
 - **Settings → Backup → Save backup** encrypts all profiles into a password-protected `.ambackup` file stored in **local device storage** (`EXTRA_LOCAL_ONLY = true` on Android).
 - **Settings → Backup → Restore backup** opens a chosen `.ambackup` file from device storage, previews its name, requires the original password, and replaces local records after confirmation.
+- **Camera scanning privacy:** Camera/gallery access is used **only on-device** when you tap **Scan medicine**. No photos are uploaded, and temporary scan files are deleted right after OCR completes.
+- **PDF sharing:** Generated PDF health reports are shared temporarily from app cache via Android `FileProvider` only when you tap **Share PDF**, and old temp PDFs are cleared automatically before the next share.
 - Keep your backup password safe — there is no password recovery.
 - Aushadh Mitra is a personal diary and reminder tool, not a medical device. Always follow instructions from a healthcare professional.
 
