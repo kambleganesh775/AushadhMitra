@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -17,6 +18,42 @@ String _pdfDateTime(int epochMs) {
   return '${_pdfDate(dt)} $h:$m';
 }
 
+// PDF's built-in Helvetica cannot shape Marathi and Hindi. Render only
+// non-Latin user text with Flutter's local fonts, keeping numbers searchable.
+Future<pw.Widget> _shapedText(
+    String text, double width, double size, int color) async {
+  const scale = 3.0;
+  final paragraph = (ui.ParagraphBuilder(ui.ParagraphStyle(
+    textDirection: ui.TextDirection.ltr,
+    fontSize: size * scale,
+  ))
+        ..pushStyle(ui.TextStyle(color: ui.Color(color)))
+        ..addText(text))
+      .build()
+    ..layout(ui.ParagraphConstraints(width: width * scale - 6));
+  final height = paragraph.height.ceil() + 6;
+  if (height > 4096) {
+    paragraph.dispose();
+    throw const FormatException('Text exceeds report page size');
+  }
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawParagraph(paragraph, const ui.Offset(3, 3));
+  final picture = recorder.endRecording();
+  try {
+    final image = await picture.toImage((width * scale).ceil(), height);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      return pw.Image(pw.MemoryImage(bytes!.buffer.asUint8List()),
+          width: width, height: height / scale, fit: pw.BoxFit.contain);
+    } finally {
+      image.dispose();
+    }
+  } finally {
+    picture.dispose();
+    paragraph.dispose();
+  }
+}
+
 Future<Uint8List> buildHealthReportPdf({
   required String patientName,
   required HealthPeriod period,
@@ -25,6 +62,25 @@ Future<Uint8List> buildHealthReportPdf({
   required List<Data> records,
   required String sugarUnit,
 }) async {
+  final nonLatin = RegExp(r'[^\x00-\x7F]');
+  final patientLabel = nonLatin.hasMatch(patientName)
+      ? await _shapedText('Patient: $patientName', 285, 10, 0xffffffff)
+      : pw.SizedBox(
+          width: 285,
+          child: pw.Text('Patient: $patientName',
+              style: const pw.TextStyle(fontSize: 10, color: PdfColors.white)));
+  final notes = <String, pw.Widget>{};
+  for (final record in records) {
+    final text = record['notes'] as String? ?? '';
+    if (nonLatin.hasMatch(text) && !notes.containsKey(text)) {
+      notes[text] = await _shapedText(text, 145, 8, 0xff133832);
+    }
+  }
+  Object noteCell(Data row) {
+    final text = row['notes'] as String? ?? '';
+    return notes[text] ?? (text.isEmpty ? '-' : text);
+  }
+
   final doc = pw.Document(
     title: 'Aushadh Mitra Health Report',
     author: 'Aushadh Mitra',
@@ -38,18 +94,17 @@ Future<Uint8List> buildHealthReportPdf({
   final border = PdfColor.fromInt(0xffdeebe7);
 
   final bpRecords = records.where((r) => r['kind'] == 'bp').toList()
-    ..sort((a, b) =>
-        (b['recorded_at'] as int).compareTo(a['recorded_at'] as int));
+    ..sort(
+        (a, b) => (b['recorded_at'] as int).compareTo(a['recorded_at'] as int));
   final sugarRecords = records.where((r) => r['kind'] == 'sugar').toList()
-    ..sort((a, b) =>
-        (b['recorded_at'] as int).compareTo(a['recorded_at'] as int));
+    ..sort(
+        (a, b) => (b['recorded_at'] as int).compareTo(a['recorded_at'] as int));
 
   final bpStats = BpStats.compute(records);
   final sugarStats = SugarStats.compute(records, sugarUnit);
   final bpPoints = buildBpChart(records, period);
   final sugarPoints = buildSugarChart(records, period, sugarUnit);
-  final periodText =
-      '${period.label} (${_pdfDate(start)} to ${_pdfDate(end)})';
+  final periodText = '${period.label} (${_pdfDate(start)} to ${_pdfDate(end)})';
 
   pw.Widget statTile(String title, String value, String sub) => pw.Expanded(
         child: pw.Container(
@@ -62,8 +117,7 @@ Future<Uint8List> buildHealthReportPdf({
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(title,
-                  style: pw.TextStyle(fontSize: 8, color: muted)),
+              pw.Text(title, style: pw.TextStyle(fontSize: 8, color: muted)),
               pw.SizedBox(height: 3),
               pw.Text(value,
                   style: pw.TextStyle(
@@ -72,8 +126,7 @@ Future<Uint8List> buildHealthReportPdf({
                       color: ink)),
               if (sub.isNotEmpty) ...[
                 pw.SizedBox(height: 2),
-                pw.Text(sub,
-                    style: pw.TextStyle(fontSize: 7.5, color: muted)),
+                pw.Text(sub, style: pw.TextStyle(fontSize: 7.5, color: muted)),
               ],
             ],
           ),
@@ -98,6 +151,11 @@ Future<Uint8List> buildHealthReportPdf({
         maxVal = math.max(maxVal, p.secondary!);
       }
     }
+    String label(double value) => unitLabel == 'mmHg'
+        ? value.round().toString()
+        : formatGlucose(value, unitLabel);
+    final minimum = label(minVal);
+    final maximum = label(maxVal);
     if (minVal == maxVal) {
       minVal -= 10;
       maxVal += 10;
@@ -154,8 +212,7 @@ Future<Uint8List> buildHealthReportPdf({
                 double xFor(int idx) => points.length == 1
                     ? left + w / 2
                     : left + w * idx / (points.length - 1);
-                double yFor(double v) =>
-                    bottom + ((v - minVal) / range) * h;
+                double yFor(double v) => bottom + ((v - minVal) / range) * h;
 
                 // Primary line
                 canvas
@@ -211,8 +268,7 @@ Future<Uint8List> buildHealthReportPdf({
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(
-                  'Min: ${minVal.round()} | Max: ${maxVal.round()} $unitLabel',
+              pw.Text('Min: $minimum | Max: $maximum $unitLabel',
                   style: pw.TextStyle(fontSize: 7.5, color: muted)),
               if (secondaryColor != null)
                 pw.Text('SYS (coral) / DIA (teal)',
@@ -264,9 +320,7 @@ Future<Uint8List> buildHealthReportPdf({
                           fontWeight: pw.FontWeight.bold,
                           color: PdfColors.white)),
                   pw.SizedBox(height: 3),
-                  pw.Text('Patient: $patientName',
-                      style: const pw.TextStyle(
-                          fontSize: 10, color: PdfColors.white)),
+                  patientLabel,
                 ],
               ),
               pw.Column(
@@ -430,9 +484,7 @@ Future<Uint8List> buildHealthReportPdf({
                   '${r['diastolic']}',
                   r['pulse'] == null ? '-' : '${r['pulse']}',
                   bpStatus(r['systolic'] as int, r['diastolic'] as int).label,
-                  ((r['notes'] as String?) ?? '').isEmpty
-                      ? '-'
-                      : (r['notes'] as String),
+                  noteCell(r),
                 ],
             ],
           ),
@@ -470,9 +522,7 @@ Future<Uint8List> buildHealthReportPdf({
                     glucoseInUnit(r, 'mg/dL'),
                     r['glucose_type'] as String? ?? 'Random',
                   ).label,
-                  ((r['notes'] as String?) ?? '').isEmpty
-                      ? '-'
-                      : (r['notes'] as String),
+                  noteCell(r),
                 ],
             ],
           ),

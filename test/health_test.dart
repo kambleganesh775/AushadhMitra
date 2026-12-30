@@ -94,8 +94,8 @@ void main() {
 
     // Charts
     expect(buildBpChart(records, HealthPeriod.weekly), hasLength(2));
-    expect(buildSugarChart(records, HealthPeriod.weekly, 'mmol/L'),
-        hasLength(2));
+    expect(
+        buildSugarChart(records, HealthPeriod.weekly, 'mmol/L'), hasLength(2));
 
     // Edit
     final firstBp = records.firstWhere((r) => r['kind'] == 'bp');
@@ -109,8 +109,8 @@ void main() {
       notes: 'Updated',
     );
     final updated = await repo.healthRecordsFor(1);
-    expect(updated.firstWhere((r) => r['id'] == firstBp['id'])['systolic'],
-        118);
+    expect(
+        updated.firstWhere((r) => r['id'] == firstBp['id'])['systolic'], 118);
 
     // PDF generation
     final pdfBytes = await buildHealthReportPdf(
@@ -131,6 +131,27 @@ void main() {
     expect(await repo.healthRecordsFor(1), hasLength(3));
     await repo.restoreData(backup);
     expect(await repo.healthRecordsFor(1), hasLength(4));
+  });
+
+  test('Report embeds Marathi names and notes', () async {
+    final day = DateTime(2026, 12, 27);
+    final bytes = await buildHealthReportPdf(
+        patientName: 'नमुना',
+        period: HealthPeriod.daily,
+        start: day,
+        end: day,
+        sugarUnit: 'mg/dL',
+        records: [
+          {
+            'kind': 'bp',
+            'systolic': 120,
+            'diastolic': 80,
+            'pulse': null,
+            'recorded_at': day.millisecondsSinceEpoch,
+            'notes': 'सकाळची नोंद'
+          }
+        ]);
+    expect(latin1.decode(bytes), contains('/Image'));
   });
 
   test('Period bounds cover daily, weekly, monthly, quarterly, yearly & custom',

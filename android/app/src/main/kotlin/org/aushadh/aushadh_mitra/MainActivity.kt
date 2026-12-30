@@ -17,6 +17,34 @@ import java.io.IOException
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) wakeForReminder(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        wakeForReminder(intent)
+    }
+
+    // Keep the diary behind the system lock, including during cold starts.
+    @Suppress("DEPRECATION")
+    private fun wakeForReminder(source: Intent) {
+        if (source.action != "SELECT_NOTIFICATION" || source.getStringExtra("payload").isNullOrEmpty()) return
+        val lock = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!lock.isKeyguardLocked) return
+        if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true)
+        else window.addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= 26) lock.requestDismissKeyguard(this, null)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onStop() {
+        super.onStop()
+        if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(false)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+    }
+
     private data class Request(
         val result: MethodChannel.Result,
         val export: ByteArray?,
@@ -32,6 +60,8 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "aushadh_mitra/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "fullScreenAllowed" -> result.success(Build.VERSION.SDK_INT < 34 ||
+                        getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent())
                     "version" -> result.success(packageManager.getPackageInfo(packageName, 0).versionName)
                     "alarmSound" -> {
                         val uri = runCatching {
@@ -46,20 +76,23 @@ class MainActivity : FlutterActivity() {
                         }.getOrNull()
                         result.success(uri?.toString())
                     }
-                    "notifications" -> {
-                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
-                        } else {
-                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", packageName, null))
+                    "notifications", "appSettings" -> {
+                        val options = mutableListOf<Intent>()
+                        if (call.method == "notifications" && Build.VERSION.SDK_INT >= 26) {
+                            val channel = call.arguments as? String
+                            if (channel != null) {
+                                options.add(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel))
+                            }
+                            options.add(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
                         }
-                        try {
-                            startActivity(intent)
-                            result.success(null)
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            result.error("unavailable", null, null)
-                        }
+                        options.add(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null)))
+                        val opened = options.any { runCatching { startActivity(it) }.isSuccess }
+                        if (opened) result.success(null)
+                        else result.error("unavailable", null, null)
                     }
                     else -> result.notImplemented()
                 }

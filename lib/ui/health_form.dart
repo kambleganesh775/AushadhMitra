@@ -57,10 +57,9 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
         sugarUnit = widget.defaultSugarUnit;
         sugarType = 'Fasting';
       } else {
-        glucose.text = formatGlucose(
-          (e['glucose'] as num).toDouble(),
-          e['glucose_unit'] as String? ?? 'mg/dL',
-        );
+        // Display rounding must not alter a reading when only notes change.
+        glucose.text =
+            (e['glucose'] as num).toString().replaceFirst(RegExp(r'\.0$'), '');
         sugarUnit = e['glucose_unit'] as String? ?? widget.defaultSugarUnit;
         sugarType = e['glucose_type'] as String? ?? 'Fasting';
       }
@@ -122,6 +121,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
   }
 
   Future<void> save() async {
+    if (saving) return;
     FocusScope.of(context).unfocus();
     if (!form.currentState!.validate()) return;
     setState(() => saving = true);
@@ -324,7 +324,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
-                                labelText: '${t('Pulse Rate')} (${t('Optional')})',
+                                labelText:
+                                    '${t('Pulse Rate')} (${t('Optional')})',
                                 suffixText: 'BPM',
                               ),
                               validator: (v) {
@@ -389,9 +390,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                                 if (n == null || !n.isFinite || n <= 0) {
                                   return t('Enter a valid value');
                                 }
-                                final mgDl = sugarUnit == 'mmol/L'
-                                    ? mmolLToMgDl(n)
-                                    : n;
+                                final mgDl =
+                                    sugarUnit == 'mmol/L' ? mmolLToMgDl(n) : n;
                                 if (mgDl < 20 || mgDl > 800) {
                                   return sugarUnit == 'mmol/L'
                                       ? t('Enter 1.1–44.4 mmol/L')
@@ -419,8 +419,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                           const Divider(),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading:
-                                Icon(Icons.event_outlined, color: context.accent),
+                            leading: Icon(Icons.event_outlined,
+                                color: context.accent),
                             title: Text(t('Date')),
                             subtitle: Text(local.formatShortDate(recordedAt)),
                             trailing: const Icon(Icons.chevron_right_rounded),
@@ -428,8 +428,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                           ),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading:
-                                Icon(Icons.schedule_rounded, color: context.accent),
+                            leading: Icon(Icons.schedule_rounded,
+                                color: context.accent),
                             title: Text(t('Time')),
                             subtitle: Text(
                               TimeOfDay.fromDateTime(recordedAt)

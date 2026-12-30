@@ -94,9 +94,16 @@ class _HealthPageState extends ConsumerState<HealthPage> {
         ) ??
         false;
     if (!confirm || !mounted) return;
-    await ref
-        .read(repoProvider)
-        .deleteHealthRecord(r['id'] as int, widget.patient);
+    try {
+      await ref.read(repoProvider).deleteHealthRecord(r['id'] as int, widget.patient);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t('Action failed. Check the input or device settings.')),
+        ));
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => revision++);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -133,7 +140,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -182,6 +189,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
         records: records,
         sugarUnit: sugarUnit,
       );
+      if (!mounted) return;
       final name =
           'Aushadh-Mitra-Health-${period.name}-${dayKey(start)}-to-${dayKey(end)}.pdf';
       if (action == 'share') {
@@ -390,7 +398,8 @@ class _HealthPageState extends ConsumerState<HealthPage> {
               // Dashboard KPI cards
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 480;
+                  final wide = constraints.maxWidth >= 480 &&
+                      MediaQuery.textScalerOf(context).scale(16) <= 20;
                   final bpCard = _SummaryCard(
                     icon: Icons.favorite_outline_rounded,
                     title: t('Blood Pressure'),
@@ -816,16 +825,14 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 4),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
-            child: Row(
+            child: Wrap(
               key: ValueKey((value, unit)),
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
               children: [
                 Text(value, style: theme.headlineSmall),
-                if (unit.isNotEmpty) ...[
-                  const SizedBox(width: 6),
+                if (unit.isNotEmpty)
                   Text(unit, style: TextStyle(color: context.textMuted)),
-                ],
               ],
             ),
           ),

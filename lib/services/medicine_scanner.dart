@@ -222,6 +222,7 @@ Future<MedicineScanResult?> scanMedicineFromSource(ImageSource source) async {
   final picker = ImagePicker();
   final picked = await picker.pickImage(
     source: source,
+    requestFullMetadata: false,
     imageQuality: 90,
     maxWidth: 2000,
     maxHeight: 2000,

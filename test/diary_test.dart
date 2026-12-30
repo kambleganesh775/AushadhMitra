@@ -17,7 +17,12 @@ class TestReminders extends ReminderService {
   @override
   Future<void> clear() async {}
   @override
-  Future<void> refresh(Repository repo) async {}
+  Future<void> refresh(Repository repo) async {
+    scheduledKeys.clear();
+    for (final p in await plansWithSnoozes(repo)) {
+      scheduledKeys.add(p['key'] as String);
+    }
+  }
 }
 
 Future<Repository> launch(WidgetTester tester,
@@ -56,6 +61,67 @@ Future<void> choose(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('Alarm dismiss, snooze and taken preserve the correct dose',
+      (tester) async {
+    final repo = await launch(tester,
+        language: 'mr', size: const Size(320, 640), scale: 1.3);
+    await repo.addMedicine(
+        patient: 1,
+        name: 'Example',
+        dose: '1 tablet',
+        quantity: 1,
+        unit: 'no',
+        stock: 5,
+        low: 1,
+        start: DateTime.now(),
+        frequency: 'Daily',
+        times: ['00:00'],
+        instructions: 'With food');
+    final key =
+        (await repo.doses(1, DateTime.now())).single['dose_key'] as String;
+    Future<void> open() async {
+      notificationTarget.value = key;
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('With food'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.alarm_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('आवाज बंद केला'), findsOneWidget);
+    expect(await repo.pendingAlarm(key), hasLength(1));
+    final stop = find.text('अलार्म बंद करा');
+    await tester.ensureVisible(stop);
+    await tester.pumpAndSettle();
+    await tester.tap(stop);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('अलार्म बंद केला'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(await repo.pendingAlarm(key), hasLength(1));
+    expect((await repo.medicines()).single['stock'], 5);
+
+    await open();
+    await choose(tester, '१० मिनिटांनी आठवण करा');
+    final service = ReminderService();
+    final plans = await service.plansWithSnoozes(repo);
+    final due = plans.singleWhere((p) => p['key'] == key)['due'] as int;
+    expect(
+        DateTime.fromMillisecondsSinceEpoch(due)
+            .difference(DateTime.now())
+            .inSeconds,
+        inInclusiveRange(590, 600));
+    expect(await repo.pendingAlarm(key), hasLength(1));
+    await open();
+    await choose(tester, 'औषध घेतले');
+    expect((await repo.medicines()).single['stock'], 4);
+    expect(await repo.pendingAlarm(key), isEmpty);
+    expect((await service.plansWithSnoozes(repo)).any((p) => p['key'] == key),
+        isFalse);
+    await open();
+    expect(find.text('अलार्म बंद करा'), findsNothing);
+  });
+
   const documents = MethodChannel('aushadh_mitra/backup_files');
   void mockDocuments(Future<dynamic> Function(MethodCall) handler) {
     final messenger =
@@ -64,7 +130,8 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(documents, null));
   }
 
-  testWidgets('Interactive coach-mark tour steps through tabs and skips cleanly',
+  testWidgets(
+      'Interactive coach-mark tour steps through tabs and skips cleanly',
       (tester) async {
     await launch(tester, seenTour: false);
     expect(find.text('Patient Profile'), findsOneWidget);
@@ -253,7 +320,8 @@ void main() {
 
     await choose(tester, 'Add medicine');
     await tester.enterText(find.byType(TextFormField).at(0), 'Cough Syrup');
-    await tester.enterText(find.byType(TextFormField).at(1), '5 ml twice daily');
+    await tester.enterText(
+        find.byType(TextFormField).at(1), '5 ml twice daily');
     await tester.scrollUntilVisible(find.text('Syrup'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Syrup'));
@@ -313,7 +381,8 @@ void main() {
 
   testWidgets('Guide and scan controls stay reachable with large text',
       (tester) async {
-    await launch(tester, seenTour: false, size: const Size(320, 568), scale: 1.6);
+    await launch(tester,
+        seenTour: false, size: const Size(320, 568), scale: 1.6);
     await choose(tester, 'Next');
     await choose(tester, 'Skip');
     await tester.scrollUntilVisible(find.text('Add medicine'), 180,
@@ -328,6 +397,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose from gallery').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Health dashboard and PDF actions fit a narrow screen',
+      (tester) async {
+    final repo = await launch(tester, size: const Size(320, 568), scale: 1.6);
+    await repo.saveBpRecord(
+        patient: 1, systolic: 123, diastolic: 82, recordedAt: DateTime.now());
+    await repo.saveSugarRecord(
+        patient: 1,
+        glucose: 98.5,
+        unit: 'mg/dL',
+        type: 'Fasting',
+        recordedAt: DateTime.now());
+    await choose(tester, 'Health');
+    await choose(tester, 'PDF');
+    final save = find.text('Save PDF to device');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets(
+      'Oversized course duration cannot crash or save a lifetime course',
+      (tester) async {
+    final repo = await launch(tester);
+    await choose(tester, 'Add medicine');
+    await tester.enterText(find.byType(TextFormField).first, 'Sample');
+    await tester.enterText(find.byType(TextFormField).at(1), 'One');
+    await choose(tester, 'Course days');
+    final days = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == 'Course days');
+    await tester.enterText(days, '999999999999999');
+    await tester.pumpAndSettle();
+    await choose(tester, 'Save');
+    expect(await repo.medicines(), isEmpty);
+    expect(find.text('Enter a valid value'), findsOneWidget);
+    await tester.enterText(days, '५');
+    await choose(tester, 'Save');
+    final row = (await repo.medicines()).single;
+    expect(
+        DateTime.parse(row['end'] as String)
+            .difference(DateTime.parse(row['start'] as String))
+            .inDays,
+        4);
   });
 
   testWidgets('Narrow screen with large Marathi text', (tester) async {

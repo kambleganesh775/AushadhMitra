@@ -14,6 +14,7 @@ class DiarySettings extends StatefulWidget {
     required this.reminders,
     required this.onToggle,
     required this.onExact,
+    required this.onFullScreen,
     required this.onDeviceSettings,
     required this.onTest,
     required this.onExport,
@@ -29,6 +30,7 @@ class DiarySettings extends StatefulWidget {
   final ReminderService reminders;
   final VoidCallback? onToggle;
   final VoidCallback? onExact;
+  final VoidCallback? onFullScreen;
   final VoidCallback? onDeviceSettings;
   final VoidCallback? onTest;
   final VoidCallback? onExport;
@@ -44,7 +46,7 @@ class DiarySettings extends StatefulWidget {
 class _DiarySettingsState extends State<DiarySettings> {
   final reminderSection = GlobalKey();
   String version =
-      const String.fromEnvironment('APP_VERSION', defaultValue: '1.6.3');
+      const String.fromEnvironment('APP_VERSION', defaultValue: '1.6.4');
 
   @override
   void initState() {
@@ -156,6 +158,17 @@ class _DiarySettingsState extends State<DiarySettings> {
                           icon: const Icon(Icons.notifications_active_outlined),
                           label: Text(t('Test notification'),
                               textAlign: TextAlign.center)),
+                      if (Platform.isAndroid &&
+                          !reminders.fullScreenAllowed) ...[
+                        const SizedBox(height: 12),
+                        Text(t('Full-screen alarms are off.'),
+                            style: TextStyle(color: context.warnColor)),
+                        OutlinedButton(
+                          onPressed: widget.onFullScreen,
+                          child: Text(t('Allow full-screen alarms'),
+                              textAlign: TextAlign.center),
+                        ),
+                      ],
                       if (!reminders.exact && Platform.isAndroid) ...[
                         const SizedBox(height: 10),
                         OutlinedButton(
@@ -168,15 +181,16 @@ class _DiarySettingsState extends State<DiarySettings> {
                           child: Text(t('Turn off reminders'),
                               textAlign: TextAlign.center)),
                     ] else ...[
-                      FilledButton(
-                          onPressed: widget.onToggle,
-                          child: Text(t('Enable reminders'),
-                              textAlign: TextAlign.center)),
-                      if (!reminders.permitted && Platform.isAndroid)
-                        TextButton(
-                            onPressed: widget.onDeviceSettings,
-                            child: Text(t('Open phone settings'))),
+                      if (!reminders.channelBlocked)
+                        FilledButton(
+                            onPressed: widget.onToggle,
+                            child: Text(t('Enable reminders'),
+                                textAlign: TextAlign.center)),
                     ],
+                    if (Platform.isAndroid || Platform.isIOS)
+                      TextButton(
+                          onPressed: widget.onDeviceSettings,
+                          child: Text(t('Open phone settings'))),
                   ])),
           Panel(
               child: Column(

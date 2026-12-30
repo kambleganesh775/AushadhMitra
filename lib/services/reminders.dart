@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -17,6 +18,75 @@ class ReminderService {
   bool paused = false;
   bool permitted = false;
   bool exact = true;
+  bool fullScreenAllowed = true;
+  bool channelBlocked = false;
+
+  Future<void> openNotificationSettings() async {
+    await deviceChannel.invokeMethod<void>(
+        'notifications', channelBlocked ? _channelId : null);
+  }
+
+  Future<void> checkAlarmAccess() async {
+    // Optional capabilities must never prevent standard notification delivery.
+    try {
+      exact = await _android?.canScheduleExactNotifications() == true;
+    } on PlatformException {
+      exact = false;
+    } on MissingPluginException {
+      exact = false;
+    }
+    try {
+      fullScreenAllowed =
+          await deviceChannel.invokeMethod<bool>('fullScreenAllowed') ?? false;
+    } on PlatformException {
+      fullScreenAllowed = false;
+    } on MissingPluginException {
+      fullScreenAllowed = false;
+    }
+  }
+
+  final scheduledKeys = <String>{};
+  static const _prefix = 'snooze:';
+
+  Future<void> requestFullScreen() async {
+    await _android?.requestFullScreenIntentPermission();
+  }
+
+  // Keep the same notification ID as the upcoming list shifts on resume.
+  int alarmId(String key) => 1000 + (key.hashCode & 0x3fffffff);
+
+  Future<void> stop(String key) async {
+    if (ready) await plugin.cancel(alarmId(key));
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey('$_prefix$key')) await prefs.remove('$_prefix$key');
+  }
+
+  Future<void> saveSnooze(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final due = DateTime.now().add(const Duration(minutes: 10));
+    if (!await prefs.setInt('$_prefix$key', due.millisecondsSinceEpoch)) {
+      throw StateError('Cannot save reminder');
+    }
+  }
+
+  Future<List<Data>> plansWithSnoozes(Repository repo) async {
+    final prefs = await SharedPreferences.getInstance();
+    final plans = await repo.upcoming();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final name in prefs.getKeys().where((k) => k.startsWith(_prefix))) {
+      final key = name.substring(_prefix.length);
+      final due = prefs.getInt(name) ?? 0;
+      if (due <= now || (await repo.pendingAlarm(key)).isEmpty) {
+        await prefs.remove(name);
+        continue;
+      }
+      plans.removeWhere((p) => p['key'] == key);
+      plans.add({'key': key, 'due': due});
+    }
+    plans.sort((a, b) => (a['due'] as int).compareTo(b['due'] as int));
+    return plans.take(48).toList();
+  }
+
   String language = 'en';
   int scheduled = 0;
   DateTime? until;
@@ -106,12 +176,17 @@ class ReminderService {
 
   Future<bool> notificationsAllowed() async {
     if (Platform.isAndroid) {
+      channelBlocked = false;
       if (await _android?.areNotificationsEnabled() != true) return false;
-      final channels = await _android?.getNotificationChannels();
-      return !(channels?.any((c) =>
-              c.id == _channelId &&
-              c.importance == Importance.none) ??
-          false);
+      try {
+        final channels = await _android?.getNotificationChannels();
+        channelBlocked = channels?.any(
+                (c) => c.id == _channelId && c.importance == Importance.none) ??
+            false;
+      } on PlatformException {
+        // Some devices cannot enumerate channels. Keep the app-level result.
+      }
+      return !channelBlocked;
     }
     if (Platform.isIOS) {
       return (await _ios?.checkPermissions())?.isEnabled ?? false;
@@ -125,7 +200,7 @@ class ReminderService {
   static final _vibrationPattern =
       Int64List.fromList([0, 600, 300, 600, 300, 600]);
 
-  NotificationDetails get details => NotificationDetails(
+  NotificationDetails details({bool alarm = false}) => NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           'Medicine reminders',
@@ -133,6 +208,7 @@ class ReminderService {
               'Scheduled medicine reminders with device alarm and vibration',
           importance: Importance.max,
           priority: Priority.max,
+          fullScreenIntent: alarm && fullScreenAllowed,
           playSound: true,
           sound: _alarmSoundUri == null
               ? null
@@ -153,6 +229,7 @@ class ReminderService {
       );
 
   void _reset() {
+    scheduledKeys.clear();
     scheduled = 0;
     until = null;
     warning = null;
@@ -165,6 +242,10 @@ class ReminderService {
   }
 
   Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final name in prefs.getKeys().where((k) => k.startsWith(_prefix))) {
+      await prefs.remove(name);
+    }
     await plugin.cancelAll();
     _reset();
   }
@@ -176,15 +257,22 @@ class ReminderService {
     }
     permitted = await notificationsAllowed();
     if (!enabled) {
-      await clear();
-      if (!paused) warning = 'Notifications are off on this device.';
+      if (paused) {
+        await clear();
+      } else {
+        // Keep future snoozes if system permission is temporarily revoked.
+        await plugin.cancelAll();
+        _reset();
+        warning = channelBlocked
+            ? 'Medicine notifications are blocked.'
+            : 'Notifications are off on this device.';
+      }
       return;
     }
-    exact = !Platform.isAndroid ||
-        await _android?.canScheduleExactNotifications() == true;
+    if (Platform.isAndroid) await checkAlarmAccess();
     final zone = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(tz.getLocation(zone));
-    final plans = await repo.upcoming();
+    final plans = await plansWithSnoozes(repo);
     await plugin.cancelAllPendingNotifications();
     _reset();
     for (var i = 0; i < plans.length; i++) {
@@ -194,11 +282,11 @@ class ReminderService {
       try {
         // The OS may show the entire message even on a locked phone.
         Future<void> schedule(AndroidScheduleMode mode) => plugin.zonedSchedule(
-              1000 + i,
+              alarmId(p['key'] as String),
               'Aushadh Mitra',
               t('Open your diary to review your schedule.'),
               tz.TZDateTime.from(due, tz.local),
-              details,
+              details(alarm: true),
               androidScheduleMode: mode,
               payload: p['key'] as String,
             );
@@ -213,6 +301,7 @@ class ReminderService {
         } else {
           await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
         }
+        scheduledKeys.add(p['key'] as String);
         scheduled++;
         until = due;
       } catch (_) {
@@ -228,6 +317,6 @@ class ReminderService {
     if (!enabled || !await notificationsAllowed()) {
       throw StateError('Notifications unavailable');
     }
-    await plugin.show(999, 'Aushadh Mitra', t('Test notification'), details);
+    await plugin.show(999, 'Aushadh Mitra', t('Test notification'), details());
   }
 }

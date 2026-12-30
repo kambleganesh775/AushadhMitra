@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/reminders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -155,7 +157,11 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
       return;
     }
     final n = parseAmount(courseDays.text);
-    if (n != null && n.isFinite && n >= 1 && n == n.roundToDouble()) {
+    if (n != null &&
+        n.isFinite &&
+        n >= 1 &&
+        n <= dayDistance(start, DateTime(9999, 12, 31)) + 1 &&
+        n == n.roundToDouble()) {
       final days = n.toInt();
       end = DateTime(start.year, start.month, start.day + days - 1);
     } else {
@@ -180,7 +186,10 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
 
   Future<void> date(bool isStart) async {
     final first = isStart ? DateTime(2000) : start;
-    final last = isStart && end != null ? end! : DateTime(2100);
+    // Moving a course also moves its calculated end date.
+    final last = isStart
+        ? DateTime(2100, 12, 31)
+        : (start.year > 2100 ? start : DateTime(2100, 12, 31));
     var initial = isStart ? start : end ?? start;
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
@@ -226,6 +235,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
   }
 
   Future<void> save() async {
+    if (saving) return;
     FocusScope.of(context).unfocus();
     final errors = form.currentState!.validateGranularly();
     if (errors.isNotEmpty) {
@@ -256,6 +266,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
       } else {
         await repo.updateMedicine(
             id: widget.existing!['id'] as int,
+            originalStock: (widget.existing!['stock'] as num).toDouble(),
             name: name.text,
             dose: dose.text,
             quantity: parseAmount(quantity.text)!,
@@ -437,13 +448,41 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
         }
         setState(() {});
       }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(t(
-              'Could not read medicine name. Try clearer lighting or enter manually.')),
-        ));
-      }
+    } catch (error) {
+      if (!mounted) return;
+      final code = error is PlatformException ? error.code : '';
+      final denied =
+          code == 'camera_access_denied' || code == 'photo_access_denied';
+      final message = switch (code) {
+        'camera_access_denied' =>
+          'Camera access is off. Allow it in settings or choose a photo.',
+        'photo_access_denied' =>
+          'Photo access is off. Allow it in settings or take a photo.',
+        'camera_access_restricted' ||
+        'no_available_camera' =>
+          'Camera unavailable. Choose a photo or enter the name manually.',
+        _ =>
+          'Could not read medicine name. Try clearer lighting or enter manually.',
+      };
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(SnackBar(
+        content: Text(t(message)),
+        action: denied
+            ? SnackBarAction(
+                label: t('Open phone settings'),
+                onPressed: () async {
+                  try {
+                    await deviceChannel.invokeMethod<void>('appSettings');
+                  } catch (_) {
+                    if (mounted) {
+                      messenger.showSnackBar(SnackBar(
+                          content: Text(t(
+                              'Action failed. Check the input or device settings.'))));
+                    }
+                  }
+                })
+            : null,
+      ));
     } finally {
       if (mounted) setState(() => scanning = false);
     }
@@ -650,6 +689,9 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                                 n < 1 ||
                                                 n != n.roundToDouble()) {
                                               return t('Enter 1 or more days');
+                                            }
+                                            if (end == null) {
+                                              return t('Enter a valid value');
                                             }
                                             return null;
                                           },

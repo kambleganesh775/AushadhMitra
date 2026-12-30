@@ -37,9 +37,6 @@ class DiaryController extends StateNotifier<DiaryState> {
   Future<void> _refresh({required bool reschedule}) async {
     await repo.ensureToday();
     final patients = await repo.patients();
-    final selected = patients.any((p) => p['id'] == state.patient)
-        ? state.patient
-        : patients.first['id'] as int;
     if (reschedule) {
       reminders.language = state.language;
       reminders.paused = prefs.getBool('remindersPaused') ?? false;
@@ -49,6 +46,10 @@ class DiaryController extends StateNotifier<DiaryState> {
         reminders.unavailable();
       }
     }
+    // A notification can select another profile while alarms are scheduling.
+    final selected = patients.any((p) => p['id'] == state.patient)
+        ? state.patient
+        : patients.first['id'] as int;
     state = DiaryState(selected, state.language, state.revision + 1);
   }
 

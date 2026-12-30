@@ -68,6 +68,7 @@ class Repository {
 
   Future<void> updateMedicine({
     required int id,
+    double? originalStock,
     required String name,
     required String dose,
     required double quantity,
@@ -92,6 +93,14 @@ class Repository {
     final today = localDay(DateTime.now());
     final yesterday = DateTime(today.year, today.month, today.day - 1);
     await db.transaction(() async {
+      // An alarm can change stock while the edit form is open.
+      final current = await query(
+        'SELECT stock FROM medicines WHERE id=? AND archived_at IS NULL', [id]);
+      if (current.isEmpty) throw StateError('Medicine is no longer active');
+      final available = (current.single['stock'] as num).toDouble();
+      if (originalStock != null && stock != originalStock && available != originalStock) {
+        throw StateError('Stock changed during editing');
+      }
       await db.customStatement(
         'UPDATE medicines SET name=?,dose=?,quantity=?,unit=?,stock=?,low=?,start=?,end=?,frequency=?,times=?,instructions=?,generated_until=? WHERE id=? AND archived_at IS NULL',
         [
@@ -99,7 +108,7 @@ class Repository {
           dose.trim(),
           quantity,
           unit.trim(),
-          stock,
+          stock == originalStock ? available : stock,
           low,
           dayKey(start),
           end == null ? null : dayKey(end),
@@ -156,6 +165,13 @@ class Repository {
 
   Future<List<Data>> doses(int patient, DateTime day) => query(
     'SELECT * FROM doses WHERE patient=? AND day=? ORDER BY due', [patient, dayKey(day)]);
+
+  Future<List<Data>> pendingAlarm(String key) => query('''
+    SELECT d.*, m.instructions, p.name AS patient_name FROM doses d
+    JOIN medicines m ON m.id=d.medicine JOIN patients p ON p.id=d.patient
+    WHERE d.dose_key=? AND d.status='Pending' AND m.archived_at IS NULL
+    AND d.due<=?
+  ''', [key, DateTime.now().millisecondsSinceEpoch]);
 
   Future<void> mark(String key, String status) async {
     if (!['Pending', 'Taken', 'Skipped'].contains(status)) throw ArgumentError('Invalid status');
@@ -235,15 +251,14 @@ class Repository {
     DateTime? start,
     DateTime? end,
   }) {
-    if (start != null && end != null) {
-      return query(
-        'SELECT * FROM health_records WHERE patient=? AND day>=? AND day<=? ORDER BY recorded_at DESC, id DESC',
-        [patient, dayKey(start), dayKey(end)],
-      );
-    }
+    final filters = [
+      'patient=?',
+      if (start != null) 'day>=?',
+      if (end != null) 'day<=?',
+    ];
     return query(
-      'SELECT * FROM health_records WHERE patient=? ORDER BY recorded_at DESC, id DESC',
-      [patient],
+      'SELECT * FROM health_records WHERE ${filters.join(" AND ")} ORDER BY recorded_at DESC, id DESC',
+      [patient, if (start != null) dayKey(start), if (end != null) dayKey(end)],
     );
   }
 
@@ -287,10 +302,15 @@ class Repository {
         [patient, 'bp', ts, day, systolic, diastolic, pulse, trimmed],
       );
     } else {
-      await db.customStatement(
-        'UPDATE health_records SET recorded_at=?,day=?,systolic=?,diastolic=?,pulse=?,glucose=NULL,glucose_unit=NULL,glucose_type=NULL,notes=? WHERE id=? AND patient=?',
-        [ts, day, systolic, diastolic, pulse, trimmed, id, patient],
+      final changed = await db.customUpdate(
+        "UPDATE health_records SET recorded_at=?,day=?,systolic=?,diastolic=?,pulse=?,notes=? WHERE id=? AND patient=? AND kind='bp'",
+        variables: [
+          ..._vars([ts, day, systolic, diastolic]),
+          Variable<int>(pulse),
+          ..._vars([trimmed, id, patient]),
+        ],
       );
+      if (changed != 1) throw StateError('Blood pressure record not found');
     }
   }
 
@@ -322,8 +342,8 @@ class Repository {
         ],
       );
     } else {
-      await db.customUpdate(
-        'UPDATE health_records SET recorded_at=?,day=?,systolic=NULL,diastolic=NULL,pulse=NULL,glucose=?,glucose_unit=?,glucose_type=?,notes=? WHERE id=? AND patient=?',
+      final changed = await db.customUpdate(
+        "UPDATE health_records SET recorded_at=?,day=?,glucose=?,glucose_unit=?,glucose_type=?,notes=? WHERE id=? AND patient=? AND kind='sugar'",
         variables: [
           Variable<int>(ts),
           Variable<String>(day),
@@ -335,6 +355,7 @@ class Repository {
           Variable<int>(patient),
         ],
       );
+      if (changed != 1) throw StateError('Blood sugar record not found');
     }
   }
 
@@ -404,6 +425,18 @@ class Repository {
     } else if (data['version'] != 3) {
       throw FormatException('Unsupported backup');
     }
+    DateTime readDay(Object? value) {
+      final date = value is String ? DateTime.tryParse(value) : null;
+      if (date == null || dayKey(date) != value) {
+        throw const FormatException('Invalid calendar date');
+      }
+      return date;
+    }
+
+    bool validTimestamp(Object? value) =>
+        value is int && value >= -8640000000000000 && value <= 8640000000000000;
+
+    final owners = <int, int>{};
     for (final entry in columns.entries) {
       final rows = data[entry.key];
       if (rows is! List || rows.length > 100000) throw FormatException('Invalid table');
@@ -423,8 +456,13 @@ class Repository {
               !(raw['low'] as num).isFinite) {
             throw FormatException('Invalid medicine values');
           }
-          final start = DateTime.parse(raw['start'] as String);
-          final created = DateTime.parse(raw['created'] as String);
+          final start = readDay(raw['start']);
+          final created = readDay(raw['created']);
+          if (raw['id'] <= 0 ||
+              (raw['archived_at'] != null && !validTimestamp(raw['archived_at']))) {
+            throw const FormatException('Invalid medicine identity or archive date');
+          }
+          owners[raw['id'] as int] = raw['patient'] as int;
           // Allow 1 day tolerance so a backup created in an ahead timezone can restore cleanly.
           if (start.year < 1970 || created.year < 1970 ||
               created.isAfter(DateTime.now().add(const Duration(days: 1))) ||
@@ -432,17 +470,17 @@ class Repository {
               raw['instructions'] is! String) {
             throw FormatException('Invalid medicine fields');
           }
-          if (raw['end'] != null && dayDistance(start, DateTime.parse(raw['end'] as String)) < 0) {
+          if (raw['end'] != null && dayDistance(start, readDay(raw['end'])) < 0) {
             throw FormatException('Invalid end date');
           }
-          if (raw['generated_until'] != null) DateTime.parse(raw['generated_until'] as String);
+          if (raw['generated_until'] != null) readDay(raw['generated_until']);
           if (!['Daily','Alternate days','Weekly'].contains(raw['frequency']) ||
               (raw['quantity'] as num) <= 0 || (raw['stock'] as num) < 0 ||
               (raw['low'] as num) < 0) {
             throw FormatException('Invalid medicine');
           }
           final times = jsonDecode(raw['times'] as String);
-          if (times is! List || times.isEmpty || times.length > 24 ||
+          if (times is! List || times.isEmpty || times.length > 24 || times.toSet().length != times.length ||
               times.any((t) => t is! String || !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(t))) {
             throw FormatException('Invalid times');
           }
@@ -470,16 +508,23 @@ class Repository {
               !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(raw['time'] as String)) {
             throw FormatException('Invalid dose');
           }
-          DateTime.parse(raw['day'] as String);
+          readDay(raw['day']);
+          if (owners[raw['medicine']] != raw['patient'] ||
+              raw['dose_key'] != "${raw['medicine']}|${raw['day']}|${raw['time']}" ||
+              !validTimestamp(raw['due']) ||
+              (raw['taken_at'] != null && !validTimestamp(raw['taken_at'])) ||
+              (raw['status'] != 'Taken' && (raw['deducted'] != 0 || raw['taken_at'] != null))) {
+            throw const FormatException('Inconsistent dose record');
+          }
         }
         if (entry.key == 'health_records') {
           if (raw['id'] is! int || raw['id'] <= 0 || raw['patient'] is! int ||
               !['bp', 'sugar'].contains(raw['kind']) ||
-              raw['recorded_at'] is! int || raw['day'] is! String ||
+              !validTimestamp(raw['recorded_at']) || raw['day'] is! String ||
               raw['notes'] is! String) {
             throw FormatException('Invalid health record');
           }
-          DateTime.parse(raw['day'] as String);
+          readDay(raw['day']);
           if (raw['kind'] == 'bp') {
             if (raw['systolic'] is! int || raw['diastolic'] is! int ||
                 (raw['pulse'] != null && raw['pulse'] is! int)) {

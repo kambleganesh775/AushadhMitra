@@ -9,6 +9,7 @@ import '../services/controller.dart';
 import '../services/reminders.dart';
 import 'backup_dialog.dart';
 import 'design.dart';
+import 'dose_alarm.dart';
 import 'diary_cards.dart';
 import 'guide_tour.dart';
 import 'health_page.dart';
@@ -86,21 +87,43 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     }
   }
 
+  final _alarms = <String>{};
+
   Future<void> openNotification() async {
     final key = notificationTarget.value;
     if (key == null || !mounted) return;
     notificationTarget.value = null;
-    final rows = await ref
-        .read(repoProvider)
-        .query('SELECT * FROM doses WHERE dose_key=?', [key]);
-    if (rows.isEmpty || !mounted) return;
-    await ref.read(diaryProvider.notifier).select(rows.first['patient'] as int);
-    if (mounted) {
-      setState(() {
-        historyDay = DateTime.parse(rows.first['day'] as String);
-        tourStep = null;
-        tab = 3;
-      });
+    if (!_alarms.add(key) || _alarms.length > 1) return;
+    while (mounted && _alarms.isNotEmpty) {
+      final current = _alarms.first;
+      try {
+        final repo = ref.read(repoProvider);
+        await repo.ensureToday();
+        final rows = await repo.pendingAlarm(current);
+        if (!mounted) return;
+        if (rows.isEmpty) {
+          await ref.read(reminderProvider).stop(current);
+          continue;
+        }
+        final dose = rows.first;
+        await ref.read(diaryProvider.notifier).select(dose['patient'] as int);
+        if (!mounted) return;
+        setState(() {
+          historyDay = DateTime.parse(dose['day'] as String);
+          tourStep = null;
+          tab = 3;
+        });
+        await Navigator.of(context).push<void>(MaterialPageRoute(
+            fullscreenDialog: true, builder: (_) => DoseAlarm(dose: dose)));
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  t('Action failed. Check the input or device settings.'))));
+        }
+      } finally {
+        _alarms.remove(current);
+      }
     }
   }
 
@@ -171,9 +194,8 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                               labelText: t(numeric
                                   ? (replace ? 'New total' : 'Qty to add')
                                   : 'Name'),
-                              suffixText: numeric
-                                  ? medicine['unit'] as String
-                                  : null),
+                              suffixText:
+                                  numeric ? medicine['unit'] as String : null),
                           validator: (v) {
                             if (numeric) {
                               final n = parseAmount(value);
@@ -408,6 +430,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             await service.restore(document.bytes, password);
             if (!mounted) return;
             error = 'Backup restored. Reopen the app to refresh your records.';
+            // Restored IDs can match unrelated alarms from the old diary.
+            notificationTarget.value = null;
+            await ref.read(reminderProvider).clear();
+            if (!mounted) return;
             await ref.read(diaryProvider.notifier).refresh();
             backupMessage('Backup restored.');
           }
@@ -436,7 +462,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
 
   Widget historyPicker() {
     final first = DateTime(2000);
-    final last = DateTime(2100);
+    final last = DateTime(2100, 12, 31);
     void move(int n) => setState(() => historyDay =
         DateTime(historyDay.year, historyDay.month, historyDay.day + n));
     return Panel(
@@ -455,7 +481,9 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             onPressed: () async {
               final d = await showDatePicker(
                   context: context,
-                  initialDate: historyDay,
+                  initialDate: historyDay.isBefore(first)
+                      ? first
+                      : (historyDay.isAfter(last) ? last : historyDay),
                   firstDate: first,
                   lastDate: last);
               if (d != null && mounted) setState(() => historyDay = d);
@@ -488,12 +516,14 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       final step = tourStep!;
       Rect? rect;
       if (step == 0) {
-        final box = _profileKey.currentContext?.findRenderObject() as RenderBox?;
+        final box =
+            _profileKey.currentContext?.findRenderObject() as RenderBox?;
         if (box != null && box.hasSize) {
           rect = box.localToGlobal(Offset.zero) & box.size;
         }
       } else {
-        final barBox = _navBarKey.currentContext?.findRenderObject() as RenderBox?;
+        final barBox =
+            _navBarKey.currentContext?.findRenderObject() as RenderBox?;
         if (barBox != null && barBox.hasSize) {
           final origin = barBox.localToGlobal(Offset.zero);
           final tabIndex = guideTourSteps[step].tab;
@@ -536,10 +566,17 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     final prefs = ref.read(prefsProvider);
     if (prefs.getBool('askedNotificationPermission') == true) return;
     final reminders = ref.read(reminderProvider);
-    await prefs.setBool('askedNotificationPermission', true);
-    if (!reminders.ready || reminders.permitted || !mounted) return;
-    // Ask the OS directly for notification permission without an extra dialog.
-    await run(() => ref.read(diaryProvider.notifier).toggleReminders(true));
+    if (!reminders.ready ||
+        reminders.paused ||
+        reminders.permitted ||
+        reminders.channelBlocked ||
+        !mounted) {
+      return;
+    }
+    await run(() async {
+      await ref.read(diaryProvider.notifier).toggleReminders(true);
+      await prefs.setBool('askedNotificationPermission', true);
+    });
   }
 
   void nextTourStep() {
@@ -575,17 +612,20 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           : () => run(() => ref
               .read(diaryProvider.notifier)
               .toggleReminders(!reminders.enabled)),
+      onFullScreen: busy
+          ? null
+          : () => run(() async {
+                await reminders.requestFullScreen();
+                if (mounted) await ref.read(diaryProvider.notifier).refresh();
+              }),
       onExact: busy
           ? null
           : () => run(() async {
                 await reminders.requestExact();
                 if (mounted) await ref.read(diaryProvider.notifier).refresh();
               }),
-      onDeviceSettings: busy
-          ? null
-          : () => run(() async {
-                await deviceChannel.invokeMethod<void>('notifications');
-              }),
+      onDeviceSettings:
+          busy ? null : () => run(reminders.openNotificationSettings),
       onTest: busy ? null : () => run(reminders.test),
       backupStatus: backupStatus,
       onExport: busy ? null : () => backup(false),
@@ -656,6 +696,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
               ]
             : doses;
         final meds = data['medicines']!;
+        final reminders = ref.read(reminderProvider);
         final notes = {
           for (final m in meds) m['id']: m['instructions'] as String
         };
@@ -692,8 +733,8 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                       medicine: m,
                       onEdit: disabled
                           ? null
-                          : () => Navigator.of(context).push(diaryPageRoute(
-                              MedicineForm(
+                          : () => Navigator.of(context)
+                                  .push(diaryPageRoute(MedicineForm(
                                 patientName: patientName(selected),
                                 existing: m,
                               ))),
@@ -706,6 +747,26 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             ] else ...[
               if (currentTab == 0) ...[
                 DailySummary(day: date, doses: doses),
+                if (!reminders.paused &&
+                    meds.any((m) => m['archived_at'] == null) &&
+                    (reminders.warning != null ||
+                        !reminders.fullScreenAllowed ||
+                        !reminders.exact))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ReminderBanner(
+                      until: reminders.until,
+                      paused: false,
+                      warning: reminders.warning ??
+                          (!reminders.exact
+                              ? 'Some reminders use approximate timing'
+                              : 'Full-screen alarms are off.'),
+                      onTap: () => setState(() {
+                        showReminders = true;
+                        tab = 4;
+                      }),
+                    ),
+                  ),
                 if (doses.isEmpty)
                   EmptyDiary(noMedicines: meds.isEmpty, addButton: add),
                 if (doses.isNotEmpty) SectionTitle(t('Schedule'), action: add),
@@ -733,8 +794,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
   Widget build(BuildContext context) {
     final state = ref.watch(diaryProvider);
     // Single source of truth: during the guide tour, always lock the visible tab to the active step.
-    final activeTab =
-        tourStep != null ? guideTourSteps[tourStep!].tab : tab;
+    final activeTab = tourStep != null ? guideTourSteps[tourStep!].tab : tab;
     if (tourStep != null) {
       // Recalculate the highlight after orientation and inset changes.
       MediaQuery.sizeOf(context);
