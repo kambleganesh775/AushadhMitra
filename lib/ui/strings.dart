@@ -243,6 +243,16 @@ const translations = <String, Map<String, String>>{
     'Time': 'वेळ',
     'Optional': 'ऐच्छिक',
     'PDF': 'PDF',
+    'PDF Health Report': 'PDF आरोग्य अहवाल',
+    'Share directly on WhatsApp, email, or other apps, or save to your device.':
+        'थेट WhatsApp, ईमेल किंवा इतर अॅपवर शेअर करा किंवा फोनमध्ये जतन करा.',
+    'Share PDF (WhatsApp & others)': 'PDF शेअर करा (WhatsApp व इतर)',
+    'Save PDF to device': 'PDF फोनमध्ये जतन करा',
+    'Share PDF report': 'PDF अहवाल शेअर करा',
+    'Standard reference ranges': 'प्रमाणित (Standard) मर्यादा',
+    'BP (mmHg) & Blood Sugar guide': 'रक्तदाब (BP) आणि साखरेची सामान्य मर्यादा',
+    'General adult guide only. Always follow targets set by your healthcare professional.':
+        'ही प्रौढांसाठी सामान्य मार्गदर्शक मर्यादा आहे. नेहमी तुमच्या डॉक्टरांनी सांगितलेली मर्यादा पाळा.',
     'PDF report saved.': 'PDF अहवाल जतन केला.',
     'Could not export PDF report.': 'PDF अहवाल तयार करता आला नाही.',
     'Normal': 'सामान्य',
@@ -563,6 +573,16 @@ const translations = <String, Map<String, String>>{
     'Time': 'समय',
     'Optional': 'वैकल्पिक',
     'PDF': 'PDF',
+    'PDF Health Report': 'PDF स्वास्थ्य रिपोर्ट',
+    'Share directly on WhatsApp, email, or other apps, or save to your device.':
+        'सीधे WhatsApp, ईमेल या अन्य ऐप पर शेयर करें, या फ़ोन में सहेजें।',
+    'Share PDF (WhatsApp & others)': 'PDF शेयर करें (WhatsApp व अन्य)',
+    'Save PDF to device': 'PDF फ़ोन में सहेजें',
+    'Share PDF report': 'PDF रिपोर्ट शेयर करें',
+    'Standard reference ranges': 'मानक (Standard) सीमा',
+    'BP (mmHg) & Blood Sugar guide': 'ब्लड प्रेशर (BP) और शुगर गाइड',
+    'General adult guide only. Always follow targets set by your healthcare professional.':
+        'यह वयस्कों के लिए सामान्य गाइड है। हमेशा अपने डॉक्टर द्वारा बताए गए लक्ष्य का पालन करें।',
     'PDF report saved.': 'PDF रिपोर्ट सहेजी गई।',
     'Could not export PDF report.': 'PDF रिपोर्ट नहीं बन सकी।',
     'Normal': 'सामान्य',

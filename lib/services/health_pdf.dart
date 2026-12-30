@@ -336,6 +336,47 @@ Future<Uint8List> buildHealthReportPdf({
           ],
         ),
 
+        // Standard Reference Ranges
+        pw.SizedBox(height: 12),
+        pw.Container(
+          padding: const pw.EdgeInsets.all(10),
+          decoration: pw.BoxDecoration(
+            color: PdfColor.fromInt(0xfff5faf9),
+            border: pw.Border.all(color: border),
+            borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+          ),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Standard Reference Ranges (Adult)',
+                  style: pw.TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: ink)),
+              pw.SizedBox(height: 5),
+              pw.Text(
+                'BP (mmHg):  ${bpStandardRanges.map((r) => '${r.label}: ${r.range.replaceAll(' mmHg', '')}').join('  |  ')}',
+                style: pw.TextStyle(fontSize: 7.5, color: ink),
+              ),
+              pw.SizedBox(height: 3),
+              pw.Text(
+                'Sugar Fasting ($sugarUnit):  ${sugarStandardRanges(sugarUnit, fasting: true).map((r) => '${r.label}: ${r.range.replaceAll(' $sugarUnit', '')}').join('  |  ')}',
+                style: pw.TextStyle(fontSize: 7.5, color: ink),
+              ),
+              pw.SizedBox(height: 3),
+              pw.Text(
+                'Sugar After Meal / Random ($sugarUnit):  ${sugarStandardRanges(sugarUnit, fasting: false).map((r) => '${r.label}: ${r.range.replaceAll(' $sugarUnit', '')}').join('  |  ')}',
+                style: pw.TextStyle(fontSize: 7.5, color: ink),
+              ),
+              pw.SizedBox(height: 3),
+              pw.Text(
+                'Note: General adult guide only. Always follow targets set by your healthcare professional.',
+                style: pw.TextStyle(fontSize: 7, color: muted),
+              ),
+            ],
+          ),
+        ),
+
         // Charts
         if (bpPoints.isNotEmpty) ...[
           pw.SizedBox(height: 14),
@@ -389,7 +430,9 @@ Future<Uint8List> buildHealthReportPdf({
                   '${r['diastolic']}',
                   r['pulse'] == null ? '-' : '${r['pulse']}',
                   bpStatus(r['systolic'] as int, r['diastolic'] as int).label,
-                  (r['notes'] as String).isEmpty ? '-' : r['notes'] as String,
+                  ((r['notes'] as String?) ?? '').isEmpty
+                      ? '-'
+                      : (r['notes'] as String),
                 ],
             ],
           ),
@@ -427,7 +470,9 @@ Future<Uint8List> buildHealthReportPdf({
                     glucoseInUnit(r, 'mg/dL'),
                     r['glucose_type'] as String? ?? 'Random',
                   ).label,
-                  (r['notes'] as String).isEmpty ? '-' : r['notes'] as String,
+                  ((r['notes'] as String?) ?? '').isEmpty
+                      ? '-'
+                      : (r['notes'] as String),
                 ],
             ],
           ),

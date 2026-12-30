@@ -105,11 +105,15 @@ class _HealthPageState extends ConsumerState<HealthPage> {
   }
 
   Future<void> pickCustomRange() async {
-    final (s, e) = bounds;
+    final (rawStart, rawEnd) = bounds;
+    final first = DateTime(2000);
+    final last = DateTime.now().add(const Duration(days: 1));
+    var s = rawStart.isBefore(first) ? first : (rawStart.isAfter(last) ? last : rawStart);
+    var e = rawEnd.isBefore(s) ? s : (rawEnd.isAfter(last) ? last : rawEnd);
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      firstDate: first,
+      lastDate: last,
       initialDateRange: DateTimeRange(start: s, end: e),
     );
     if (picked == null || !mounted) return;
@@ -122,6 +126,51 @@ class _HealthPageState extends ConsumerState<HealthPage> {
 
   Future<void> exportPdf(List<Data> records) async {
     if (exporting) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Icon(Icons.picture_as_pdf_outlined, color: ctx.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(t('PDF Health Report'),
+                      style: Theme.of(ctx).textTheme.titleLarge),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                t('Share directly on WhatsApp, email, or other apps, or save to your device.'),
+                style: TextStyle(color: ctx.textMuted),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, 'share'),
+                icon: const Icon(Icons.share_rounded),
+                label: Text(t('Share PDF (WhatsApp & others)')),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(ctx, 'save'),
+                icon: const Icon(Icons.download_rounded),
+                label: Text(t('Save PDF to device')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+
     setState(() => exporting = true);
     try {
       final (start, end) = bounds;
@@ -135,11 +184,21 @@ class _HealthPageState extends ConsumerState<HealthPage> {
       );
       final name =
           'Aushadh-Mitra-Health-${period.name}-${dayKey(start)}-to-${dayKey(end)}.pdf';
-      final saved = await BackupFiles.savePdf(bytes, name);
-      if (mounted && saved) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t('PDF report saved.'))),
+      if (action == 'share') {
+        await BackupFiles.sharePdf(
+          bytes,
+          name,
+          text:
+              'Aushadh Mitra Health Report (${widget.patientName}, ${dayKey(start)} to ${dayKey(end)})',
+          title: t('Share PDF report'),
         );
+      } else {
+        final saved = await BackupFiles.savePdf(bytes, name);
+        if (mounted && saved) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t('PDF report saved.'))),
+          );
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -281,12 +340,17 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                       onPressed: period == HealthPeriod.custom
                           ? pickCustomRange
                           : () async {
+                              final first = DateTime(2000);
+                              final last =
+                                  DateTime.now().add(const Duration(days: 1));
+                              var initial = anchor;
+                              if (initial.isBefore(first)) initial = first;
+                              if (initial.isAfter(last)) initial = last;
                               final d = await showDatePicker(
                                 context: context,
-                                initialDate: anchor,
-                                firstDate: DateTime(2000),
-                                lastDate:
-                                    DateTime.now().add(const Duration(days: 1)),
+                                initialDate: initial,
+                                firstDate: first,
+                                lastDate: last,
                               );
                               if (d != null && mounted) {
                                 setState(() => anchor = d);
@@ -469,6 +533,86 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                         unit: sugarUnit,
                       ),
                   ],
+                ),
+              ),
+
+              // Standard reference ranges card
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 12),
+                    leading: Icon(Icons.info_outline_rounded,
+                        color: context.accent),
+                    title: Text(
+                      t('Standard reference ranges'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      t('BP (mmHg) & Blood Sugar guide'),
+                      style: TextStyle(color: context.textMuted, fontSize: 12.5),
+                    ),
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          t('Blood Pressure'),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final r in bpStandardRanges)
+                        _RangeRow(
+                          label: t(r.label),
+                          range: r.range,
+                          color: _toneColor(r.tone),
+                          background: _toneBg(r.tone),
+                        ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${t('Blood Sugar')} · ${t('Fasting')} ($sugarUnit)',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final r
+                          in sugarStandardRanges(sugarUnit, fasting: true))
+                        _RangeRow(
+                          label: t(r.label),
+                          range: r.range,
+                          color: _toneColor(r.tone),
+                          background: _toneBg(r.tone),
+                        ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${t('Blood Sugar')} · ${t('After Meal')} / ${t('Random')} ($sugarUnit)',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final r
+                          in sugarStandardRanges(sugarUnit, fasting: false))
+                        _RangeRow(
+                          label: t(r.label),
+                          range: r.range,
+                          color: _toneColor(r.tone),
+                          background: _toneBg(r.tone),
+                        ),
+                      const SizedBox(height: 10),
+                      Text(
+                        t('General adult guide only. Always follow targets set by your healthcare professional.'),
+                        style: TextStyle(
+                            color: context.textMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -701,6 +845,55 @@ class _SummaryCard extends StatelessWidget {
               child: Text(l,
                   style: TextStyle(color: context.textMuted, fontSize: 13)),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RangeRow extends StatelessWidget {
+  const _RangeRow({
+    required this.label,
+    required this.range,
+    required this.color,
+    required this.background,
+  });
+
+  final String label;
+  final String range;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const Spacer(),
+          Text(
+            range,
+            style: TextStyle(
+              color: context.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );

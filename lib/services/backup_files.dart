@@ -51,6 +51,25 @@ class BackupFiles {
         null;
   }
 
+  static Future<bool> sharePdf(
+    Uint8List bytes,
+    String fileName, {
+    String? text,
+    String? title,
+  }) async {
+    if (bytes.length > _limit) throw const BackupTooLarge();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return await _android.invokeMethod<bool>('sharePdf', {
+            'name': fileName,
+            'bytes': bytes,
+            'text': text,
+            'title': title,
+          }) ??
+          false;
+    }
+    return savePdf(bytes, fileName);
+  }
+
   static Future<BackupDocument?> open() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {

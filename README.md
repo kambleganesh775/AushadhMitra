@@ -4,7 +4,7 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 
 ## Download Android APK
 
-- **[Download Aushadh Mitra v1.6.2 (APK, 92.2 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.6.2.apk)**
+- **[Download Aushadh Mitra v1.6.3 (APK, 92.5 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.6.3.apk)**
   - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`), targets **Android 17 (API 37)**.
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
@@ -37,7 +37,8 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
   - **Health dashboard** with latest reading, visual status indicator, average, min–max range, pulse average, and total record count.
   - **Date filters:** **Daily**, **Weekly**, **Monthly**, **Quarterly**, **Yearly**, and **Custom** date range.
   - **Interactive trend charts** (`CustomPaint` with tap/drag tooltips) to switch between BP (`SYS`/`DIA`) and Blood Sugar trends.
-  - **PDF Health Reports:** Export printable A4 PDF reports for the selected period including patient details, summary stats, vector trend charts, and full BP/Sugar reading tables.
+  - **Standard Reference Ranges:** Expandable color-coded guide for **BP (`mmHg`)** and **Blood Sugar (`mg/dL` / `mmol/L`)** (Fasting & After Meal / Random) inside the **Health** tab and inside exported PDF reports.
+  - **PDF Health Reports & Share:** Export printable A4 PDF reports for the selected period including patient details, summary stats, standard reference ranges, vector trend charts, and full BP/Sugar reading tables. Tap **PDF** to **Share directly (WhatsApp, Gmail, Telegram & others)** via Android `FileProvider` or **Save to device**.
 - **Schedules, presets & edit:** Daily, alternate-day, and weekly schedules with up to 24 reminder times per day and **1-tap presets (`Once`, `Twice`, `3 times`)**. Use **`⋮` → Edit** on any active medicine to update name, dose, times, or course (replaces pending doses from today onward while preserving past `Taken`/`Skipped` history). Confirm **Taken**, **Skip**, or **Undo** directly from **Today** or **History**.
 - **Stock & restock tracking:** Track **Qty**, low-stock alerts, **Date added**, and **Restock history**. Use **⋮ → Edit Qty** to correct stock without logging a refill.
 - **Device alarm reminders:** Uses the phone's **default alarm ringtone** (alarm audio stream) with multi-pulse vibration and a safe fallback to the system sound if a device rejects the ringtone URI. Lock-screen notifications hide medicine names and dose instructions (`NotificationVisibility.private`).
@@ -51,17 +52,17 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 - **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
 - **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
 
-## Current Build Status (`v1.6.2+12`)
+## Current Build Status (`v1.6.3+13`)
 
 - **Package / Bundle ID:** `org.aushadh.aushadh_mitra` (Android) / `org.aushadh.aushadhMitra` (iOS)
-- **Version:** `1.6.2+12` (see `pubspec.yaml`)
+- **Version:** `1.6.3+13` (see `pubspec.yaml`)
 - **Static analysis:** `flutter analyze` — **0 issues**
 - **Automated tests:** `flutter test` — **30/30 passing** (unit, scanner parser, backup v3, restock, schedule, health tracking/PDF, guide tour, and widget tests)
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** Targets **Android 17 (`compileSdk`/`targetSdk` 37)** with R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
-- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**61.75 MB**, `v1.6.2+12`, Android 17 / API 37, signature verified with `jarsigner`).
-- **Local test APK:** `releases/Aushadh-Mitra-v1.6.2.apk` (**92.18 MB**, debug-signed via `-PlocalTestApk=true`).
+- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**61.86 MB**, `v1.6.3+13`, Android 17 / API 37, signature verified with `jarsigner`).
+- **Local test APK:** `releases/Aushadh-Mitra-v1.6.3.apk` (**92.51 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
 ## Setup & Checks

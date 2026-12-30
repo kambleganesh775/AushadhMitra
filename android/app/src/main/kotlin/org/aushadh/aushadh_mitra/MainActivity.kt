@@ -1,15 +1,18 @@
 package org.aushadh.aushadh_mitra
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -63,6 +66,54 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "aushadh_mitra/backup_files")
             .setMethodCallHandler { call, result ->
+                if (call.method == "sharePdf") {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val rawName = call.argument<String>("name") ?: "health-report.pdf"
+                    val shareText = call.argument<String>("text")
+                    val chooserTitle = call.argument<String>("title") ?: "Share PDF report"
+                    if (bytes == null || bytes.isEmpty()) {
+                        result.error("invalid_request", null, null)
+                        return@setMethodCallHandler
+                    }
+                    val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        .trimStart('.')
+                        .ifEmpty { "health-report" }
+                        .let { if (it.endsWith(".pdf", ignoreCase = true)) it else "$it.pdf" }
+                    thread(name = "share-pdf") {
+                        try {
+                            val dir = File(cacheDir, "shared_reports")
+                            if (!dir.exists()) dir.mkdirs()
+                            dir.listFiles()?.forEach { old -> runCatching { old.delete() } }
+                            val file = File(dir, safeName)
+                            file.writeBytes(bytes)
+                            val uri = FileProvider.getUriForFile(
+                                this,
+                                "$packageName.fileprovider",
+                                file,
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/pdf"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                if (!shareText.isNullOrBlank()) {
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                clipData = ClipData.newRawUri("report", uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runOnUiThread {
+                                try {
+                                    startActivity(Intent.createChooser(intent, chooserTitle))
+                                    result.success(true)
+                                } catch (_: Exception) {
+                                    result.error("share_unavailable", null, null)
+                                }
+                            }
+                        } catch (_: Exception) {
+                            runOnUiThread { result.error("file_error", null, null) }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "save" && call.method != "open") {
                     result.notImplemented()
                     return@setMethodCallHandler

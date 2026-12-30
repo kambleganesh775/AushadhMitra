@@ -81,11 +81,16 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
   }
 
   Future<void> pickDate() async {
+    final first = DateTime(2000);
+    final last = DateTime.now().add(const Duration(days: 1));
+    var initial = recordedAt;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
     final picked = await showDatePicker(
       context: context,
-      initialDate: recordedAt,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
     );
     if (picked == null || !mounted) return;
     setState(() {

@@ -90,6 +90,51 @@ DateTime shiftAnchor(HealthPeriod period, DateTime anchor, int delta) {
 enum HealthTone { normal, elevated, high, low }
 
 typedef HealthStatus = ({String label, HealthTone tone});
+typedef ReferenceRange = ({String label, String range, HealthTone tone});
+
+const List<ReferenceRange> bpStandardRanges = [
+  (label: 'Low', range: '< 90 / < 60 mmHg', tone: HealthTone.low),
+  (label: 'Normal', range: '< 120 / < 80 mmHg', tone: HealthTone.normal),
+  (label: 'Elevated', range: '120-129 / < 80 mmHg', tone: HealthTone.elevated),
+  (
+    label: 'High (Stage 1)',
+    range: '130-139 / 80-89 mmHg',
+    tone: HealthTone.elevated,
+  ),
+  (label: 'High (Stage 2)', range: '>= 140 / >= 90 mmHg', tone: HealthTone.high),
+  (label: 'High (Urgent)', range: '>= 180 / >= 120 mmHg', tone: HealthTone.high),
+];
+
+List<ReferenceRange> sugarStandardRanges(String unit, {required bool fasting}) {
+  if (unit == 'mmol/L') {
+    return fasting
+        ? const [
+            (label: 'Low', range: '< 3.9 mmol/L', tone: HealthTone.low),
+            (label: 'Normal', range: '3.9-5.5 mmol/L', tone: HealthTone.normal),
+            (label: 'Elevated', range: '5.6-6.9 mmol/L', tone: HealthTone.elevated),
+            (label: 'High', range: '>= 7.0 mmol/L', tone: HealthTone.high),
+          ]
+        : const [
+            (label: 'Low', range: '< 3.9 mmol/L', tone: HealthTone.low),
+            (label: 'Normal', range: '3.9-7.7 mmol/L', tone: HealthTone.normal),
+            (label: 'Elevated', range: '7.8-11.0 mmol/L', tone: HealthTone.elevated),
+            (label: 'High', range: '>= 11.1 mmol/L', tone: HealthTone.high),
+          ];
+  }
+  return fasting
+      ? const [
+          (label: 'Low', range: '< 70 mg/dL', tone: HealthTone.low),
+          (label: 'Normal', range: '70-99 mg/dL', tone: HealthTone.normal),
+          (label: 'Elevated', range: '100-125 mg/dL', tone: HealthTone.elevated),
+          (label: 'High', range: '>= 126 mg/dL', tone: HealthTone.high),
+        ]
+      : const [
+          (label: 'Low', range: '< 70 mg/dL', tone: HealthTone.low),
+          (label: 'Normal', range: '70-139 mg/dL', tone: HealthTone.normal),
+          (label: 'Elevated', range: '140-199 mg/dL', tone: HealthTone.elevated),
+          (label: 'High', range: '>= 200 mg/dL', tone: HealthTone.high),
+        ];
+}
 
 HealthStatus bpStatus(int systolic, int diastolic) {
   if (systolic < 90 || diastolic < 60) {
