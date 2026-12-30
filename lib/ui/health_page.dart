@@ -52,8 +52,8 @@ class _HealthPageState extends ConsumerState<HealthPage> {
 
   Future<void> openForm({String initialKind = 'bp', Data? existing}) async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => HealthRecordForm(
+      diaryPageRoute(
+        HealthRecordForm(
           patient: widget.patient,
           patientName: widget.patientName,
           initialKind: initialKind,
@@ -416,20 +416,25 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                             setState(() => chartKind = s.first),
                       ),
                     ),
-                    if (chartKind == 'sugar')
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Wrap(spacing: 8, children: [
-                          for (final u in sugarUnits)
-                            ChoiceChip(
-                              label: Text(u),
-                              selected: sugarUnit == u,
-                              selectedColor: mint,
-                              onSelected: (_) =>
-                                  setState(() => sugarUnit = u),
-                            ),
-                        ]),
-                      ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: chartKind == 'sugar'
+                          ? Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Wrap(spacing: 8, children: [
+                                for (final u in sugarUnits)
+                                  ChoiceChip(
+                                    label: Text(u),
+                                    selected: sugarUnit == u,
+                                    selectedColor: mint,
+                                    onSelected: (_) =>
+                                        setState(() => sugarUnit = u),
+                                  ),
+                              ]),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     if ((chartKind == 'bp' ? bpChart : sugarChart).isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -648,16 +653,20 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(value, style: theme.headlineSmall),
-              if (unit.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Text(unit, style: const TextStyle(color: muted)),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Row(
+              key: ValueKey((value, unit)),
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(value, style: theme.headlineSmall),
+                if (unit.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Text(unit, style: const TextStyle(color: muted)),
+                ],
               ],
-            ],
+            ),
           ),
           if (status != null) ...[
             const SizedBox(height: 8),

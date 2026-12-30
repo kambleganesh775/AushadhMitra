@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/repository.dart';
 import '../data/schedule.dart';
@@ -39,25 +40,34 @@ class PatientHeader extends StatelessWidget {
           ]),
           Tooltip(
               message: t('Patient'),
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: line),
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8)),
-                onPressed: onTap,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const CircleAvatar(
-                      backgroundColor: mint,
-                      radius: 15,
-                      child: Icon(Icons.person_rounded, size: 20, color: teal)),
-                  const SizedBox(width: 7),
-                  Flexible(
-                      child: Text(name, style: const TextStyle(color: ink))),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-                ]),
+              child: PressScale(
+                enabled: onTap != null,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: line),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8)),
+                  onPressed: onTap == null
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          onTap!();
+                        },
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const CircleAvatar(
+                        backgroundColor: mint,
+                        radius: 15,
+                        child:
+                            Icon(Icons.person_rounded, size: 20, color: teal)),
+                    const SizedBox(width: 7),
+                    Flexible(
+                        child: Text(name, style: const TextStyle(color: ink))),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+                  ]),
+                ),
               )),
         ],
       ),
@@ -106,16 +116,27 @@ class DailySummary extends StatelessWidget {
                   Text(t('No doses scheduled'),
                       style: theme.bodyMedium!.copyWith(color: Colors.white))
                 else ...[
-                  Text(
-                      '${displayNumber(context, taken)} / ${displayNumber(context, total)}  ${t('Taken')}',
-                      style: theme.titleMedium!.copyWith(color: Colors.white)),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                        '${displayNumber(context, taken)} / ${displayNumber(context, total)}  ${t('Taken')}',
+                        key: ValueKey((taken, total)),
+                        style: theme.titleMedium!.copyWith(color: Colors.white)),
+                  ),
                   const SizedBox(height: 10),
-                  LinearProgressIndicator(
-                      value: taken / total,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(10),
-                      backgroundColor: const Color(0x44ffffff),
-                      color: const Color(0xff91f0cb)),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: taken / total),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, value, __) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(10),
+                        backgroundColor: const Color(0x44ffffff),
+                        color: const Color(0xff91f0cb)),
+                  ),
                 ],
               ])),
           if (showArt)
@@ -263,16 +284,22 @@ class DoseCard extends StatelessWidget {
                   child: Text(displayTime(context, dose['time'] as String),
                       style: theme.titleMedium)),
             ]),
-            switch (status) {
-              'Taken' => StatusLabel(t(status), Icons.check_circle_rounded),
-              'Skipped' => StatusLabel(t(status), Icons.skip_next_rounded,
-                  color: muted, background: const Color(0xffeef2f2)),
-              'Not recorded' => StatusLabel(t(status), Icons.history_rounded,
-                  color: amber, background: cream),
-              _ => StatusLabel(t(status), Icons.schedule_rounded,
-                  color: const Color(0xff38598e),
-                  background: const Color(0xffe9f1fe)),
-            },
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: KeyedSubtree(
+                key: ValueKey(status),
+                child: switch (status) {
+                  'Taken' => StatusLabel(t(status), Icons.check_circle_rounded),
+                  'Skipped' => StatusLabel(t(status), Icons.skip_next_rounded,
+                      color: muted, background: const Color(0xffeef2f2)),
+                  'Not recorded' => StatusLabel(t(status), Icons.history_rounded,
+                      color: amber, background: cream),
+                  _ => StatusLabel(t(status), Icons.schedule_rounded,
+                      color: const Color(0xff38598e),
+                      background: const Color(0xffe9f1fe)),
+                },
+              ),
+            ),
           ]),
       const SizedBox(height: 12),
       Text(dose['name'] as String,
@@ -281,34 +308,64 @@ class DoseCard extends StatelessWidget {
       Text(dose['label'] as String, style: theme.bodyLarge),
       if (notes.isNotEmpty) Text(notes, style: const TextStyle(color: muted)),
       const SizedBox(height: 14),
-      if (pending)
-        OverflowBar(spacing: 10, overflowSpacing: 8, children: [
-          FilledButton.icon(
-              onPressed: onMark == null ? null : () => onMark!('Taken'),
-              icon: const Icon(Icons.check_rounded),
-              label: Text(t('Taken'))),
-          OutlinedButton.icon(
-              onPressed: onMark == null ? null : () => onMark!('Skipped'),
-              icon: const Icon(Icons.skip_next_rounded),
-              label: Text(t('Skip'))),
-        ])
-      else ...[
-        const Divider(),
-        OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            spacing: 6,
-            children: [
-              if (takenAt != null)
-                Text(
-                    dateAndTime(
-                        context, DateTime.fromMillisecondsSinceEpoch(takenAt)),
-                    style: theme.bodySmall!.copyWith(color: muted)),
-              TextButton.icon(
-                  onPressed: onMark == null ? null : () => onMark!('Pending'),
-                  icon: const Icon(Icons.undo_rounded),
-                  label: Text(t('Undo'))),
-            ]),
-      ],
+      AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topLeft,
+        child: pending
+            ? OverflowBar(spacing: 10, overflowSpacing: 8, children: [
+                PressScale(
+                  enabled: onMark != null,
+                  child: FilledButton.icon(
+                      onPressed: onMark == null
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              onMark!('Taken');
+                            },
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(t('Taken'))),
+                ),
+                PressScale(
+                  enabled: onMark != null,
+                  child: OutlinedButton.icon(
+                      onPressed: onMark == null
+                          ? null
+                          : () {
+                              HapticFeedback.selectionClick();
+                              onMark!('Skipped');
+                            },
+                      icon: const Icon(Icons.skip_next_rounded),
+                      label: Text(t('Skip'))),
+                ),
+              ])
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Divider(),
+                  OverflowBar(
+                      alignment: MainAxisAlignment.spaceBetween,
+                      spacing: 6,
+                      children: [
+                        if (takenAt != null)
+                          Text(
+                              dateAndTime(
+                                  context,
+                                  DateTime.fromMillisecondsSinceEpoch(takenAt)),
+                              style: theme.bodySmall!.copyWith(color: muted)),
+                        TextButton.icon(
+                            onPressed: onMark == null
+                                ? null
+                                : () {
+                                    HapticFeedback.selectionClick();
+                                    onMark!('Pending');
+                                  },
+                            icon: const Icon(Icons.undo_rounded),
+                            label: Text(t('Undo'))),
+                      ]),
+                ],
+              ),
+      ),
     ]));
   }
 }
@@ -431,9 +488,12 @@ class InventoryCard extends StatelessWidget {
                   if (low)
                     Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: StatusLabel(
-                            t('Low Qty'), Icons.warning_amber_rounded,
-                            color: amber, background: cream)),
+                        child: FadeSlideIn(
+                          distance: 4,
+                          child: StatusLabel(
+                              t('Low Qty'), Icons.warning_amber_rounded,
+                              color: amber, background: cream),
+                        )),
                 ]),
             if (archived)
               Text(t('Archived'), style: const TextStyle(color: muted))

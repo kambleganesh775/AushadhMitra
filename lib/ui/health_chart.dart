@@ -62,36 +62,53 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
               style: const TextStyle(color: muted, fontSize: 12)),
         ]),
         const SizedBox(height: 8),
-        if (active != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xfff2f7f6),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: line),
-            ),
-            child: Text(
-              active.detail,
-              style: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: ink),
-            ),
-          ),
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          child: active == null
+              ? const SizedBox.shrink()
+              : Container(
+                  key: ValueKey(active.detail),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xfff2f7f6),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: line),
+                  ),
+                  child: Text(
+                    active.detail,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600, color: ink),
+                  ),
+                ),
+        ),
         LayoutBuilder(
           builder: (context, constraints) => GestureDetector(
             onTapDown: (d) =>
                 _selectAt(d.localPosition.dx, constraints.maxWidth),
             onHorizontalDragUpdate: (d) =>
                 _selectAt(d.localPosition.dx, constraints.maxWidth),
-            child: SizedBox(
-              height: 180,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _TrendPainter(
-                  points: widget.points,
-                  primaryColor: widget.primaryColor,
-                  secondaryColor: widget.secondaryColor,
-                  selectedIndex: safeIdx,
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey((widget.primaryLabel, widget.unit, widget.points.length)),
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+              builder: (_, progress, __) => SizedBox(
+                height: 180,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _TrendPainter(
+                    points: widget.points,
+                    primaryColor: widget.primaryColor,
+                    secondaryColor: widget.secondaryColor,
+                    selectedIndex: safeIdx,
+                    progress: progress,
+                  ),
                 ),
               ),
             ),
@@ -130,12 +147,14 @@ class _TrendPainter extends CustomPainter {
     required this.primaryColor,
     this.secondaryColor,
     this.selectedIndex,
+    this.progress = 1,
   });
 
   final List<ChartPoint> points;
   final Color primaryColor;
   final Color? secondaryColor;
   final int? selectedIndex;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -245,10 +264,18 @@ class _TrendPainter extends CustomPainter {
       }
     }
 
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(
+      0,
+      0,
+      leftPad + (w + rightPad) * progress.clamp(0.0, 1.0),
+      size.height,
+    ));
     drawSeries([for (final p in points) p.primary], primaryColor);
     if (secondaryColor != null) {
       drawSeries([for (final p in points) p.secondary], secondaryColor!);
     }
+    canvas.restore();
 
     // X-axis labels (show up to 5 evenly spaced labels so they never collide)
     final step = points.length <= 5 ? 1 : (points.length / 4).ceil();
@@ -267,6 +294,7 @@ class _TrendPainter extends CustomPainter {
   bool shouldRepaint(covariant _TrendPainter oldDelegate) =>
       oldDelegate.points != points ||
       oldDelegate.selectedIndex != selectedIndex ||
+      oldDelegate.progress != progress ||
       oldDelegate.primaryColor != primaryColor ||
       oldDelegate.secondaryColor != secondaryColor;
 }

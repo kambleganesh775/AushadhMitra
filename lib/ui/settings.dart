@@ -44,7 +44,7 @@ class DiarySettings extends StatefulWidget {
 class _DiarySettingsState extends State<DiarySettings> {
   final reminderSection = GlobalKey();
   String version =
-      const String.fromEnvironment('APP_VERSION', defaultValue: '1.3.0');
+      const String.fromEnvironment('APP_VERSION', defaultValue: '1.4.0');
 
   @override
   void initState() {
@@ -67,8 +67,8 @@ class _DiarySettingsState extends State<DiarySettings> {
     }
   }
 
-  void privacy() => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const PrivacyPage()));
+  void privacy() =>
+      Navigator.of(context).push(diaryPageRoute<void>(const PrivacyPage()));
 
   @override
   Widget build(BuildContext context) {

@@ -4,8 +4,8 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 
 ## Download Android APK
 
-- **[Download Aushadh Mitra v1.3.0 (APK, 61.9 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.3.0.apk)**
-  - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
+- **[Download Aushadh Mitra v1.4.0 (APK, 62.0 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.4.0.apk)**
+  - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`), targets **Android 17 (API 37)**.
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
 ## Screenshots
@@ -43,20 +43,22 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 - **Device alarm reminders:** Uses the phone's **default alarm ringtone** (alarm audio stream) with multi-pulse vibration and a safe fallback to the system sound if a device rejects the ringtone URI. Lock-screen notifications hide medicine names and dose instructions (`NotificationVisibility.private`).
 - **Languages:** English (default), Marathi (`मराठी`), and Hindi (`हिंदी`).
 - **Streamlined home screen:** Reminder status, test notification, and exact-alarm controls live under **Settings → Notifications**.
+- **Interactive 6-step Guide Tour:** Automatically walks first-time users through every feature (`Patient Profile` → `Today's Doses` → `Medicines & Stock` → `Health Tracking & PDF` → `Dose History` → `Settings, Alarms & Backup`) via live popups with **Close & Next** and **Skip** controls. Replay anytime under **Settings → App guide**.
+- **Smooth UI Animations & Haptics:** Native Flutter transitions across tabs, forms, dose cards, progress bar, left-to-right animated BP/Sugar charts, popup guide tour steps, and dynamic form fields (respects system Reduce Motion).
 - **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
 - **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
 
-## Current Build Status (`v1.3.0+6`)
+## Current Build Status (`v1.4.0+7`)
 
 - **Package / Bundle ID:** `org.aushadh.aushadh_mitra` (Android) / `org.aushadh.aushadhMitra` (iOS)
-- **Version:** `1.3.0+6` (see `pubspec.yaml`)
+- **Version:** `1.4.0+7` (see `pubspec.yaml`)
 - **Static analysis:** `flutter analyze` — **0 issues**
-- **Automated tests:** `flutter test` — **20/20 passing** (unit, backup v3, restock, schedule, health tracking/PDF, and widget tests)
+- **Automated tests:** `flutter test` — **21/21 passing** (unit, backup v3, restock, schedule, health tracking/PDF, guide tour, and widget tests)
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** Targets **Android 17 (`compileSdk`/`targetSdk` 37)** with R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
-- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**47.57 MB**, `v1.3.0+6`, signature verified with `jarsigner`).
-- **Local test APK:** `releases/Aushadh-Mitra-v1.3.0.apk` (**61.88 MB**, debug-signed via `-PlocalTestApk=true`).
+- **Play Store bundle:** Previously signed `build/app/outputs/bundle/release/app-release.aab` (47.57 MB) was built at **`v1.3.0+6`**; rebuild with `flutter build appbundle --release` before uploading **`v1.4.0+7`** to Google Play.
+- **Local test APK:** `releases/Aushadh-Mitra-v1.4.0.apk` (**62.03 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
 ## Setup & Checks

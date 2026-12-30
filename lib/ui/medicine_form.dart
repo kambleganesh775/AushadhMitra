@@ -323,11 +323,19 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                   width: 648,
                   child: FilledButton.icon(
                       onPressed: saving ? null : save,
-                      icon: saving
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.check_rounded),
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: saving
+                            ? const SizedBox.square(
+                                key: ValueKey('saving'),
+                                dimension: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(
+                                Icons.check_rounded,
+                                key: ValueKey('check'),
+                              ),
+                      ),
                       label: Text(t('Save'))),
                 )),
           )),
@@ -406,47 +414,62 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                 ),
                             ]),
                           ),
-                          if (courseMode == 'Course days') ...[
-                            Padding(
-                              padding: const EdgeInsets.only(top: 12, bottom: 4),
-                              child: TextFormField(
-                                controller: courseDays,
-                                autovalidateMode:
-                                    AutovalidateMode.onUserInteraction,
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  labelText: t('Course days'),
-                                  suffixText: t('days'),
-                                ),
-                                onChanged: (_) =>
-                                    setState(_syncEndFromCourse),
-                                validator: (value) {
-                                  if (courseMode != 'Course days') return null;
-                                  if (value == null || value.trim().isEmpty) {
-                                    return t('Required');
-                                  }
-                                  final n = parseAmount(value);
-                                  if (n == null ||
-                                      !n.isFinite ||
-                                      n < 1 ||
-                                      n != n.roundToDouble()) {
-                                    return t('Enter 1 or more days');
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ),
-                            if (end != null)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  "${t('End date')} · ${local.formatShortDate(end!)}",
-                                  style: const TextStyle(
-                                      color: muted, fontSize: 13),
-                                ),
-                              ),
-                          ],
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: courseMode == 'Course days'
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                            top: 12, bottom: 4),
+                                        child: TextFormField(
+                                          controller: courseDays,
+                                          autovalidateMode: AutovalidateMode
+                                              .onUserInteraction,
+                                          keyboardType: TextInputType.number,
+                                          textInputAction: TextInputAction.next,
+                                          decoration: InputDecoration(
+                                            labelText: t('Course days'),
+                                            suffixText: t('days'),
+                                          ),
+                                          onChanged: (_) =>
+                                              setState(_syncEndFromCourse),
+                                          validator: (value) {
+                                            if (courseMode != 'Course days') {
+                                              return null;
+                                            }
+                                            if (value == null ||
+                                                value.trim().isEmpty) {
+                                              return t('Required');
+                                            }
+                                            final n = parseAmount(value);
+                                            if (n == null ||
+                                                !n.isFinite ||
+                                                n < 1 ||
+                                                n != n.roundToDouble()) {
+                                              return t('Enter 1 or more days');
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      if (end != null)
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            "${t('End date')} · ${local.formatShortDate(end!)}",
+                                            style: const TextStyle(
+                                                color: muted, fontSize: 13),
+                                          ),
+                                        ),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
                         ])),
                         Panel(
                             child: Column(
@@ -570,7 +593,13 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                               field('Units per dose', quantity,
                                   numeric: true,
                                   suffix: _isCustomUnit ? null : unit.text),
-                              if (_isCustomUnit) field('Unit', unit),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                child: _isCustomUnit
+                                    ? field('Unit', unit)
+                                    : const SizedBox.shrink(),
+                              ),
                               field('Qty', stock,
                                   numeric: true,
                                   suffix: _isCustomUnit ? null : unit.text),

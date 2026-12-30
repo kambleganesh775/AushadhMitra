@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/repository.dart';
 import '../data/schedule.dart';
@@ -599,14 +600,16 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           for (final m in meds) m['id']: m['instructions'] as String
         };
         final disabled = busy || snap.connectionState != ConnectionState.done;
-        final add = FilledButton.icon(
-          onPressed: disabled
-              ? null
-              : () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) =>
-                      MedicineForm(patientName: patientName(selected)))),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(t('Add medicine')),
+        final add = PressScale(
+          enabled: !disabled,
+          child: FilledButton.icon(
+            onPressed: disabled
+                ? null
+                : () => Navigator.of(context).push(diaryPageRoute(
+                    MedicineForm(patientName: patientName(selected)))),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(t('Add medicine')),
+          ),
         );
         return ListView(
           key: PageStorageKey((state.patient, tab, date)),
@@ -618,23 +621,27 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             if (tab == 1) ...[
               SectionTitle(t('Medicines'), action: meds.isEmpty ? null : add),
               if (meds.isEmpty) EmptyDiary(noMedicines: true, addButton: add),
-              for (final archived in [false, true])
-                for (final m in meds
-                    .where((m) => (m['archived_at'] != null) == archived))
-                  InventoryCard(
+              for (final (i, m) in [
+                for (final archived in [false, true])
+                  ...meds.where((m) => (m['archived_at'] != null) == archived),
+              ].indexed)
+                FadeSlideIn(
+                  index: i,
+                  child: InventoryCard(
                       medicine: m,
                       onEdit: disabled
                           ? null
-                          : () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => MedicineForm(
-                                    patientName: patientName(selected),
-                                    existing: m,
-                                  ))),
+                          : () => Navigator.of(context).push(diaryPageRoute(
+                              MedicineForm(
+                                patientName: patientName(selected),
+                                existing: m,
+                              ))),
                       onHistory:
                           disabled ? null : () => run(() => showRestocks(m)),
                       onStock: disabled ? null : (replace) => stock(m, replace),
                       onArchive: disabled ? null : () => archive(m),
                       onDelete: disabled ? null : () => deleteMedicine(m)),
+                ),
             ] else ...[
               if (tab == 0) ...[
                 DailySummary(day: date, doses: doses),
@@ -646,11 +653,14 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                 historyPicker(),
                 if (doses.isEmpty) const EmptyDiary(noMedicines: false),
               ],
-              for (final d in ordered)
-                DoseCard(
-                    dose: d,
-                    notes: notes[d['medicine']] ?? '',
-                    onMark: disabled ? null : (status) => mark(d, status)),
+              for (final (i, d) in ordered.indexed)
+                FadeSlideIn(
+                  index: i,
+                  child: DoseCard(
+                      dose: d,
+                      notes: notes[d['medicine']] ?? '',
+                      onMark: disabled ? null : (status) => mark(d, status)),
+                ),
             ],
           ],
         );
@@ -669,11 +679,31 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
-                child: tab == 4
-                    ? settings()
-                    : tab == 2
-                        ? healthTab(state)
-                        : diary(state),
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.025),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(tab),
+                    child: tab == 4
+                        ? settings()
+                        : tab == 2
+                            ? healthTab(state)
+                            : diary(state),
+                  ),
+                ),
               ),
             ),
           ),
@@ -690,10 +720,13 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             const BoxDecoration(border: Border(top: BorderSide(color: line))),
         child: NavigationBar(
             selectedIndex: tab,
-            onDestinationSelected: (i) => setState(() {
-                  showReminders = false;
-                  tab = i;
-                }),
+            onDestinationSelected: (i) {
+              if (i != tab) HapticFeedback.selectionClick();
+              setState(() {
+                showReminders = false;
+                tab = i;
+              });
+            },
             destinations: [
               for (final e in [
                 (Icons.today_outlined, Icons.today_rounded, 'Today'),

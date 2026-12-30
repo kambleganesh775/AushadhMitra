@@ -115,108 +115,140 @@ class GuideTourPopup extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Material(
-                elevation: 10,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  side: const BorderSide(color: line, width: 1.5),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.94, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                builder: (context, scale, child) => Opacity(
+                  opacity: ((scale - 0.94) / 0.06).clamp(0.0, 1.0),
+                  child: Transform.scale(scale: scale, child: child),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: mint,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${stepIndex + 1} / $total',
-                              style: const TextStyle(
-                                color: teal,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: onSkip,
-                            child: Text(t('Skip')),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            height: 52,
-                            width: 52,
-                            decoration: BoxDecoration(
-                              color: step.background,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(
-                              step.icon,
-                              color: step.accent,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(t(step.title), style: theme.titleLarge),
-                                const SizedBox(height: 6),
-                                Text(
-                                  t(step.body),
-                                  style: theme.bodyMedium?.copyWith(
-                                    color: muted,
-                                    height: 1.45,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (var i = 0; i < total; i++)
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              height: 6,
-                              width: i == stepIndex ? 20 : 6,
+                child: Material(
+                  elevation: 10,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: const BorderSide(color: line, width: 1.5),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: i == stepIndex ? teal : line,
-                                borderRadius: BorderRadius.circular(6),
+                                color: mint,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${stepIndex + 1} / $total',
+                                style: const TextStyle(
+                                  color: teal,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: onNext,
-                        icon: Icon(
-                          isLast
-                              ? Icons.check_rounded
-                              : Icons.close_rounded,
+                            const Spacer(),
+                            TextButton(
+                              onPressed: onSkip,
+                              child: Text(t('Skip')),
+                            ),
+                          ],
                         ),
-                        label: Text(t(isLast ? 'Done' : 'Close & Next')),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0.04, 0),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          ),
+                          child: Row(
+                            key: ValueKey(stepIndex),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                height: 52,
+                                width: 52,
+                                decoration: BoxDecoration(
+                                  color: step.background,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Icon(
+                                  step.icon,
+                                  color: step.accent,
+                                  size: 28,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(t(step.title), style: theme.titleLarge),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      t(step.body),
+                                      style: theme.bodyMedium?.copyWith(
+                                        color: muted,
+                                        height: 1.45,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < total; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 3),
+                                height: 6,
+                                width: i == stepIndex ? 20 : 6,
+                                decoration: BoxDecoration(
+                                  color: i == stepIndex ? teal : line,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        PressScale(
+                          child: FilledButton.icon(
+                            onPressed: onNext,
+                            icon: Icon(
+                              isLast
+                                  ? Icons.check_rounded
+                                  : Icons.close_rounded,
+                            ),
+                            label: Text(t(isLast ? 'Done' : 'Close & Next')),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
