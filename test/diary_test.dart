@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:aushadh_mitra/data/database.dart';
 import 'package:aushadh_mitra/data/repository.dart';
 import 'package:aushadh_mitra/main.dart';
+import 'package:aushadh_mitra/ui/dose_alarm.dart';
 import 'package:aushadh_mitra/services/backup.dart';
 import 'package:aushadh_mitra/services/controller.dart';
 import 'package:aushadh_mitra/services/reminders.dart';
@@ -61,6 +62,42 @@ Future<void> choose(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets(
+      'Long alarm text stays reachable in dark mode with reduced motion',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+      theme: ThemeData.dark(),
+      home: MediaQuery(
+        data: const MediaQueryData(
+            disableAnimations: true, textScaler: TextScaler.linear(1.8)),
+        child: DoseAlarm(dose: const {
+          'patient_name': 'Long sample patient name',
+          'name': 'Example medicine with a long name',
+          'time': '23:45',
+          'day': '2026-12-30',
+          'label': 'Sample dose',
+          'instructions': 'This example has multiple lines of instructions.',
+        }),
+      ),
+    )));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Silence alarm',
+      'Medicine taken',
+      'Remind me in 10 minutes',
+      'Stop alarm'
+    ]) {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      expect(target.hitTestable(), findsOneWidget);
+    }
+  });
+
   testWidgets('Alarm dismiss, snooze and taken preserve the correct dose',
       (tester) async {
     final repo = await launch(tester,

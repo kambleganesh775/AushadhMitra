@@ -46,7 +46,7 @@ class DiarySettings extends StatefulWidget {
 class _DiarySettingsState extends State<DiarySettings> {
   final reminderSection = GlobalKey();
   String version =
-      const String.fromEnvironment('APP_VERSION', defaultValue: '1.6.4');
+      const String.fromEnvironment('APP_VERSION', defaultValue: '1.6.5');
 
   @override
   void initState() {
