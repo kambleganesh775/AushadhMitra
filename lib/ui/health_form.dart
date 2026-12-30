@@ -207,7 +207,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Row(children: [
-                        const Icon(Icons.person_outline_rounded, color: teal),
+                        Icon(Icons.person_outline_rounded,
+                            color: context.accent),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -229,7 +230,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                             ChoiceChip(
                               label: Text(t('Blood Pressure')),
                               selected: kind == 'bp',
-                              selectedColor: mint,
+                              selectedColor: context.accentBg,
                               onSelected: editing
                                   ? null
                                   : (_) => setState(() => kind = 'bp'),
@@ -237,7 +238,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                             ChoiceChip(
                               label: Text(t('Blood Sugar')),
                               selected: kind == 'sugar',
-                              selectedColor: mint,
+                              selectedColor: context.accentBg,
                               onSelected: editing
                                   ? null
                                   : (_) => setState(() => kind = 'sugar'),
@@ -345,7 +346,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                                 ChoiceChip(
                                   label: Text(u),
                                   selected: sugarUnit == u,
-                                  selectedColor: mint,
+                                  selectedColor: context.accentBg,
                                   onSelected: (_) => setState(() {
                                     if (sugarUnit != u) {
                                       final parsed =
@@ -403,7 +404,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                                 ChoiceChip(
                                   label: Text(t(type)),
                                   selected: sugarType == type,
-                                  selectedColor: mint,
+                                  selectedColor: context.accentBg,
                                   onSelected: (_) =>
                                       setState(() => sugarType = type),
                                 ),
@@ -413,7 +414,8 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                           const Divider(),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.event_outlined, color: teal),
+                            leading:
+                                Icon(Icons.event_outlined, color: context.accent),
                             title: Text(t('Date')),
                             subtitle: Text(local.formatShortDate(recordedAt)),
                             trailing: const Icon(Icons.chevron_right_rounded),
@@ -422,7 +424,7 @@ class _HealthRecordFormState extends ConsumerState<HealthRecordForm> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading:
-                                const Icon(Icons.schedule_rounded, color: teal),
+                                Icon(Icons.schedule_rounded, color: context.accent),
                             title: Text(t('Time')),
                             subtitle: Text(
                               TimeOfDay.fromDateTime(recordedAt)

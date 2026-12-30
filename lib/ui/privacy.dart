@@ -15,12 +15,13 @@ class SupportEmail extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tr;
     return Row(children: [
-      const Expanded(
+      Expanded(
           child: SelectableText(supportEmail,
-              style: TextStyle(color: teal, fontWeight: FontWeight.w600))),
+              style: TextStyle(
+                  color: context.accent, fontWeight: FontWeight.w600))),
       IconButton(
         tooltip: t('Copy email'),
-        icon: const Icon(Icons.copy_rounded, color: teal),
+        icon: Icon(Icons.copy_rounded, color: context.accent),
         onPressed: () async {
           await Clipboard.setData(const ClipboardData(text: supportEmail));
           if (context.mounted) {

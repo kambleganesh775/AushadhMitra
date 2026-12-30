@@ -8,6 +8,29 @@ const line = Color(0xffdeebe7);
 const amber = Color(0xff884304);
 const cream = Color(0xffffefd9);
 
+const darkBg = Color(0xff0d1917);
+const darkCard = Color(0xff152522);
+const darkLine = Color(0xff233a36);
+const darkTeal = Color(0xff4fd1b8);
+const darkMint = Color(0xff1b3c36);
+const darkInk = Color(0xffe6f4f1);
+const darkMuted = Color(0xff9bb5b0);
+const darkAmber = Color(0xfff6b76b);
+const darkCream = Color(0xff382817);
+
+extension DiaryColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get cardColor => isDark ? darkCard : Colors.white;
+  Color get cardBorder => isDark ? darkLine : line;
+  Color get softBg => isDark ? darkBg : const Color(0xfff2f7f6);
+  Color get textPrimary => isDark ? darkInk : ink;
+  Color get textMuted => isDark ? darkMuted : muted;
+  Color get accent => isDark ? darkTeal : teal;
+  Color get accentBg => isDark ? darkMint : mint;
+  Color get warnColor => isDark ? darkAmber : amber;
+  Color get warnBg => isDark ? darkCream : cream;
+}
+
 ThemeData diaryTheme() {
   final colors = ColorScheme.fromSeed(seedColor: teal).copyWith(
     primary: teal,
@@ -83,6 +106,94 @@ ThemeData diaryTheme() {
   );
 }
 
+ThemeData diaryDarkTheme() {
+  final colors = ColorScheme.fromSeed(
+    seedColor: teal,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: darkTeal,
+    onPrimary: const Color(0xff06241f),
+    surface: darkCard,
+    onSurface: darkInk,
+    onSurfaceVariant: darkMuted,
+    outlineVariant: darkLine,
+    secondaryContainer: darkMint,
+    onSecondaryContainer: darkTeal,
+  );
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: colors,
+  );
+  final type = base.textTheme;
+  final button =
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  final border = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: Color(0xff304f49)),
+  );
+  return base.copyWith(
+    scaffoldBackgroundColor: darkBg,
+    textTheme: type.copyWith(
+      headlineSmall: type.headlineSmall!
+          .copyWith(fontWeight: FontWeight.w700, color: darkInk),
+      titleLarge: type.titleLarge!
+          .copyWith(fontWeight: FontWeight.w700, color: darkInk),
+      titleMedium: type.titleMedium!
+          .copyWith(fontSize: 17, fontWeight: FontWeight.w600, color: darkInk),
+      bodyMedium: type.bodyMedium!
+          .copyWith(fontSize: 15, height: 1.45, color: darkInk),
+      labelLarge: type.labelLarge!
+          .copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: darkInk),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: darkBg,
+      foregroundColor: darkInk,
+      centerTitle: false,
+      scrolledUnderElevation: 0,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: darkCard,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: darkMint,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return TextStyle(
+            color: selected ? darkTeal : darkMuted,
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500);
+      }),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+      shape: button,
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    )),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+      shape: button,
+      minimumSize: const Size(48, 48),
+      side: const BorderSide(color: Color(0xff304f49)),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    )),
+    inputDecorationTheme: InputDecorationTheme(
+      border: border,
+      enabledBorder: border,
+      filled: true,
+      fillColor: darkCard,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      errorMaxLines: 3,
+    ),
+    dialogTheme: const DialogThemeData(backgroundColor: darkCard),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: darkCard),
+    dividerTheme:
+        const DividerThemeData(color: darkLine, thickness: 1, space: 1),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  );
+}
+
 class Panel extends StatelessWidget {
   const Panel(
       {super.key,
@@ -95,10 +206,10 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Material(
-          color: Colors.white,
+          color: context.cardColor,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: line)),
+              side: BorderSide(color: context.cardBorder)),
           clipBehavior: Clip.antiAlias,
           child: Padding(padding: padding, child: child),
         ),
@@ -123,7 +234,7 @@ class SectionTitle extends StatelessWidget {
                 header: true,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (icon != null) ...[
-                    Icon(icon, color: teal),
+                    Icon(icon, color: context.accent),
                     const SizedBox(width: 10)
                   ],
                   Flexible(
@@ -140,28 +251,32 @@ class SectionTitle extends StatelessWidget {
 
 class StatusLabel extends StatelessWidget {
   const StatusLabel(this.text, this.icon,
-      {super.key, this.color = teal, this.background = mint});
+      {super.key, this.color, this.background});
   final String text;
   final IconData icon;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) {
+    final fg = color ?? context.accent;
+    final bg = background ?? context.accentBg;
+    return DecoratedBox(
         decoration: BoxDecoration(
-            color: background, borderRadius: BorderRadius.circular(12)),
+            color: bg, borderRadius: BorderRadius.circular(12)),
         child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: color, size: 17),
+              Icon(icon, color: fg, size: 17),
               const SizedBox(width: 5),
               Flexible(
                   child: Text(text,
                       style: TextStyle(
-                          color: color,
+                          color: fg,
                           fontSize: 13,
                           fontWeight: FontWeight.w600))),
             ])),
       );
+  }
 }
 
 String displayNumber(BuildContext context, num value) {

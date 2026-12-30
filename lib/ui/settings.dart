@@ -44,7 +44,7 @@ class DiarySettings extends StatefulWidget {
 class _DiarySettingsState extends State<DiarySettings> {
   final reminderSection = GlobalKey();
   String version =
-      const String.fromEnvironment('APP_VERSION', defaultValue: '1.4.1');
+      const String.fromEnvironment('APP_VERSION', defaultValue: '1.5.0');
 
   @override
   void initState() {
@@ -99,10 +99,12 @@ class _DiarySettingsState extends State<DiarySettings> {
                     ChoiceChip(
                       label: Text(e.value),
                       selected: widget.language == e.key,
-                      selectedColor: mint,
-                      checkmarkColor: teal,
+                      selectedColor: context.accentBg,
+                      checkmarkColor: context.accent,
                       side: BorderSide(
-                          color: widget.language == e.key ? teal : line),
+                          color: widget.language == e.key
+                              ? context.accent
+                              : context.cardBorder),
                       onSelected: widget.onLanguage == null
                           ? null
                           : (_) => widget.onLanguage!(e.key),
@@ -146,7 +148,7 @@ class _DiarySettingsState extends State<DiarySettings> {
                         t(reminders.enabled && !reminders.exact
                             ? 'Your phone can delay alerts. For better timing, allow alarms. Names and dose instructions stay out of notifications.'
                             : 'Alerts hide names and dose instructions. Check your schedule even if an alert is missed.'),
-                        style: const TextStyle(color: muted)),
+                        style: TextStyle(color: context.textMuted)),
                     const SizedBox(height: 14),
                     if (reminders.enabled) ...[
                       FilledButton.icon(
@@ -187,7 +189,7 @@ class _DiarySettingsState extends State<DiarySettings> {
                 const SizedBox(height: 8),
                 Text(
                     t('Aushadh Mitra is a personal diary and reminder, not a medical device. It cannot diagnose, treat, cure or prevent any condition. Consult a healthcare professional for medical advice, diagnosis or treatment.'),
-                    style: const TextStyle(color: muted)),
+                    style: TextStyle(color: context.textMuted)),
                 const SizedBox(height: 14),
                 Text(t('Contact support'),
                     style: const TextStyle(fontWeight: FontWeight.w600)),

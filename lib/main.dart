@@ -38,6 +38,8 @@ class AushadhApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       title: 'Aushadh Mitra',
       theme: diaryTheme(),
+      darkTheme: diaryDarkTheme(),
+      themeMode: ThemeMode.system,
       locale: Locale(language),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('en'), Locale('mr'), Locale('hi')],

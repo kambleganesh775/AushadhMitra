@@ -153,17 +153,21 @@ class _HealthPageState extends ConsumerState<HealthPage> {
   }
 
   Color _toneColor(HealthTone tone) => switch (tone) {
-        HealthTone.normal => teal,
-        HealthTone.elevated => amber,
-        HealthTone.high => const Color(0xffb42318),
-        HealthTone.low => const Color(0xff38598e),
+        HealthTone.normal => context.accent,
+        HealthTone.elevated => context.warnColor,
+        HealthTone.high =>
+          context.isDark ? const Color(0xffff8a80) : const Color(0xffb42318),
+        HealthTone.low =>
+          context.isDark ? const Color(0xff90caf9) : const Color(0xff38598e),
       };
 
   Color _toneBg(HealthTone tone) => switch (tone) {
-        HealthTone.normal => mint,
-        HealthTone.elevated => cream,
-        HealthTone.high => const Color(0xfffdecec),
-        HealthTone.low => const Color(0xffe9f1fe),
+        HealthTone.normal => context.accentBg,
+        HealthTone.elevated => context.warnBg,
+        HealthTone.high =>
+          context.isDark ? const Color(0xff3d1d1d) : const Color(0xfffdecec),
+        HealthTone.low =>
+          context.isDark ? const Color(0xff1b2d42) : const Color(0xffe9f1fe),
       };
 
   String _rangeLabel(BuildContext context, DateTime start, DateTime end) {
@@ -238,7 +242,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                       child: ChoiceChip(
                         label: Text(t(p.label)),
                         selected: period == p,
-                        selectedColor: mint,
+                        selectedColor: context.accentBg,
                         onSelected: (_) {
                           if (p == HealthPeriod.custom) {
                             pickCustomRange();
@@ -427,7 +431,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                                   ChoiceChip(
                                     label: Text(u),
                                     selected: sugarUnit == u,
-                                    selectedColor: mint,
+                                    selectedColor: context.accentBg,
                                     onSelected: (_) =>
                                         setState(() => sugarUnit = u),
                                   ),
@@ -441,22 +445,24 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                         child: Text(
                           t('No readings in this period to chart.'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: muted),
+                          style: TextStyle(color: context.textMuted),
                         ),
                       )
                     else if (chartKind == 'bp')
                       HealthTrendChart(
                         points: bpChart,
-                        primaryColor: const Color(0xffc04a2b),
+                        primaryColor: context.isDark
+                            ? const Color(0xffff8a65)
+                            : const Color(0xffc04a2b),
                         primaryLabel: 'SYS',
-                        secondaryColor: teal,
+                        secondaryColor: context.accent,
                         secondaryLabel: 'DIA',
                         unit: 'mmHg',
                       )
                     else
                       HealthTrendChart(
                         points: sugarChart,
-                        primaryColor: teal,
+                        primaryColor: context.accent,
                         primaryLabel: t('Blood Sugar'),
                         unit: sugarUnit,
                       ),
@@ -475,11 +481,11 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         radius: 28,
-                        backgroundColor: mint,
+                        backgroundColor: context.accentBg,
                         child: Icon(Icons.monitor_heart_outlined,
-                            color: teal, size: 30),
+                            color: context.accent, size: 30),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -491,7 +497,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                       Text(
                         t('Add your first BP or blood sugar reading to see trends.'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: muted),
+                        style: TextStyle(color: context.textMuted),
                       ),
                       const SizedBox(height: 16),
                       OverflowBar(
@@ -550,12 +556,20 @@ class _HealthPageState extends ConsumerState<HealthPage> {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: isBp ? const Color(0xfffdecec) : mint,
+                backgroundColor: isBp
+                    ? (context.isDark
+                        ? const Color(0xff3d1d1d)
+                        : const Color(0xfffdecec))
+                    : context.accentBg,
                 child: Icon(
                   isBp
                       ? Icons.favorite_outline_rounded
                       : Icons.water_drop_outlined,
-                  color: isBp ? const Color(0xffc04a2b) : teal,
+                  color: isBp
+                      ? (context.isDark
+                          ? const Color(0xffff8a65)
+                          : const Color(0xffc04a2b))
+                      : context.accent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -565,7 +579,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleMedium),
                     Text(subtitle,
-                        style: const TextStyle(color: muted, fontSize: 13)),
+                        style: TextStyle(color: context.textMuted, fontSize: 13)),
                   ],
                 ),
               ),
@@ -600,7 +614,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
                 background: _toneBg(status.tone),
               ),
               if (notes.isNotEmpty)
-                Text(notes, style: const TextStyle(color: muted)),
+                Text(notes, style: TextStyle(color: context.textMuted)),
             ],
           ),
         ],
@@ -641,14 +655,15 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: teal, size: 20),
+              Icon(icon, color: context.accent, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text(title, style: theme.labelLarge)),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: context.tr('Add'),
                 onPressed: onAdd,
-                icon: const Icon(Icons.add_circle_outline_rounded, color: teal),
+                icon: Icon(Icons.add_circle_outline_rounded,
+                    color: context.accent),
               ),
             ],
           ),
@@ -663,7 +678,7 @@ class _SummaryCard extends StatelessWidget {
                 Text(value, style: theme.headlineSmall),
                 if (unit.isNotEmpty) ...[
                   const SizedBox(width: 6),
-                  Text(unit, style: const TextStyle(color: muted)),
+                  Text(unit, style: TextStyle(color: context.textMuted)),
                 ],
               ],
             ),
@@ -681,7 +696,8 @@ class _SummaryCard extends StatelessWidget {
           for (final l in lines)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(l, style: const TextStyle(color: muted, fontSize: 13)),
+              child: Text(l,
+                  style: TextStyle(color: context.textMuted, fontSize: 13)),
             ),
         ],
       ),

@@ -39,7 +39,7 @@ class _BackupDialogState extends State<BackupDialog> {
                   style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 10),
               Text(t('Restore replaces all records.'),
-                  style: const TextStyle(color: amber)),
+                  style: TextStyle(color: context.warnColor)),
             ] else
               Text(t(
                   'Keep this password. You will need it to restore your records.')),

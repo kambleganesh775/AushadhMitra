@@ -44,8 +44,8 @@ class PatientHeader extends StatelessWidget {
                 enabled: onTap != null,
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: line),
+                      backgroundColor: context.cardColor,
+                      side: BorderSide(color: context.cardBorder),
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 8)),
@@ -56,14 +56,15 @@ class PatientHeader extends StatelessWidget {
                           onTap!();
                         },
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const CircleAvatar(
-                        backgroundColor: mint,
+                    CircleAvatar(
+                        backgroundColor: context.accentBg,
                         radius: 15,
-                        child:
-                            Icon(Icons.person_rounded, size: 20, color: teal)),
+                        child: Icon(Icons.person_rounded,
+                            size: 20, color: context.accent)),
                     const SizedBox(width: 7),
                     Flexible(
-                        child: Text(name, style: const TextStyle(color: ink))),
+                        child: Text(name,
+                            style: TextStyle(color: context.textPrimary))),
                     const SizedBox(width: 4),
                     const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
                   ]),
@@ -165,7 +166,9 @@ class ReminderBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tr;
     return Material(
-      color: warning == null ? const Color(0xffe0f1ed) : cream,
+      color: warning == null
+          ? (context.isDark ? darkMint : const Color(0xffe0f1ed))
+          : context.warnBg,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -185,8 +188,9 @@ class ReminderBanner extends StatelessWidget {
                       children: [
                     if (warning != null)
                       Text(t(warning!),
-                          style: const TextStyle(
-                              color: amber, fontWeight: FontWeight.bold)),
+                          style: TextStyle(
+                              color: context.warnColor,
+                              fontWeight: FontWeight.bold)),
                     Text(
                         until == null
                             ? t(paused
@@ -200,10 +204,11 @@ class ReminderBanner extends StatelessWidget {
                           t(until != null
                               ? 'Open app regularly to renew reminders.'
                               : 'Notification settings'),
-                          style: const TextStyle(color: muted, fontSize: 13)),
+                          style: TextStyle(
+                              color: context.textMuted, fontSize: 13)),
                   ])),
               if (onTap != null)
-                const Icon(Icons.chevron_right_rounded, color: teal),
+                Icon(Icons.chevron_right_rounded, color: context.accent),
             ]),
           )),
     );
@@ -223,12 +228,12 @@ class EmptyDiary extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CircleAvatar(
               radius: 32,
-              backgroundColor: mint,
+              backgroundColor: context.accentBg,
               child: Icon(
                   noMedicines
                       ? Icons.medication_outlined
                       : Icons.event_available_rounded,
-                  color: teal,
+                  color: context.accent,
                   size: 34)),
           const SizedBox(height: 16),
           Text(t(noMedicines ? 'No medicines yet' : 'No doses for this day'),
@@ -238,7 +243,7 @@ class EmptyDiary extends StatelessWidget {
             const SizedBox(height: 6),
             Text(t('Add your first medicine to see your daily schedule.'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: muted)),
+                style: TextStyle(color: context.textMuted)),
           ],
           if (addButton != null) ...[const SizedBox(height: 20), addButton!],
         ]));
@@ -291,12 +296,19 @@ class DoseCard extends StatelessWidget {
                 child: switch (status) {
                   'Taken' => StatusLabel(t(status), Icons.check_circle_rounded),
                   'Skipped' => StatusLabel(t(status), Icons.skip_next_rounded,
-                      color: muted, background: const Color(0xffeef2f2)),
+                      color: context.textMuted,
+                      background: context.isDark
+                          ? const Color(0xff233330)
+                          : const Color(0xffeef2f2)),
                   'Not recorded' => StatusLabel(t(status), Icons.history_rounded,
-                      color: amber, background: cream),
+                      color: context.warnColor, background: context.warnBg),
                   _ => StatusLabel(t(status), Icons.schedule_rounded,
-                      color: const Color(0xff38598e),
-                      background: const Color(0xffe9f1fe)),
+                      color: context.isDark
+                          ? const Color(0xff90caf9)
+                          : const Color(0xff38598e),
+                      background: context.isDark
+                          ? const Color(0xff1b2d42)
+                          : const Color(0xffe9f1fe)),
                 },
               ),
             ),
@@ -306,7 +318,8 @@ class DoseCard extends StatelessWidget {
           style: theme.titleLarge!.copyWith(fontSize: 20)),
       const SizedBox(height: 3),
       Text(dose['label'] as String, style: theme.bodyLarge),
-      if (notes.isNotEmpty) Text(notes, style: const TextStyle(color: muted)),
+      if (notes.isNotEmpty)
+        Text(notes, style: TextStyle(color: context.textMuted)),
       const SizedBox(height: 14),
       AnimatedSize(
         duration: const Duration(milliseconds: 220),
@@ -352,7 +365,8 @@ class DoseCard extends StatelessWidget {
                               dateAndTime(
                                   context,
                                   DateTime.fromMillisecondsSinceEpoch(takenAt)),
-                              style: theme.bodySmall!.copyWith(color: muted)),
+                              style: theme.bodySmall!
+                                  .copyWith(color: context.textMuted)),
                         TextButton.icon(
                             onPressed: onMark == null
                                 ? null
@@ -403,15 +417,15 @@ class InventoryCard extends StatelessWidget {
     return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        CircleAvatar(
-            backgroundColor: archived ? line : mint,
-            child: Icon(
-                archived
-                    ? Icons.archive_outlined
-                    : medicine['unit'] == 'ml'
-                        ? Icons.water_drop_outlined
-                        : Icons.medication_outlined,
-                color: archived ? muted : teal)),
+          CircleAvatar(
+              backgroundColor: archived ? context.cardBorder : context.accentBg,
+              child: Icon(
+                  archived
+                      ? Icons.archive_outlined
+                      : medicine['unit'] == 'ml'
+                          ? Icons.water_drop_outlined
+                          : Icons.medication_outlined,
+                  color: archived ? context.textMuted : context.accent)),
         const SizedBox(width: 12),
         Expanded(
             child:
@@ -451,24 +465,24 @@ class InventoryCard extends StatelessWidget {
       ]),
       const SizedBox(height: 14),
       Text("${t(medicine['frequency'] as String)} · $times",
-          style: const TextStyle(color: muted)),
+          style: TextStyle(color: context.textMuted)),
       Builder(builder: (context) {
         final end = medicine['end'] as String?;
         final label = end == null
             ? t('Lifetime')
             : '${displayNumber(context, dayDistance(DateTime.parse(medicine['start'] as String), DateTime.parse(end)) + 1)} ${t('days')}';
         return Text("${t('Medicine course')} · $label",
-            style: const TextStyle(color: muted));
+            style: TextStyle(color: context.textMuted));
       }),
       if ((medicine['instructions'] as String).isNotEmpty)
         Text(medicine['instructions'] as String),
       const SizedBox(height: 8),
       Row(children: [
-        const Icon(Icons.event_outlined, size: 18, color: muted),
+        Icon(Icons.event_outlined, size: 18, color: context.textMuted),
         const SizedBox(width: 8),
         Expanded(
             child: Text("${t('Date added')} · $created",
-                style: const TextStyle(color: muted))),
+                style: TextStyle(color: context.textMuted))),
       ]),
       const SizedBox(height: 12),
       const Divider(),
@@ -492,11 +506,12 @@ class InventoryCard extends StatelessWidget {
                           distance: 4,
                           child: StatusLabel(
                               t('Low Qty'), Icons.warning_amber_rounded,
-                              color: amber, background: cream),
+                              color: context.warnColor,
+                              background: context.warnBg),
                         )),
                 ]),
             if (archived)
-              Text(t('Archived'), style: const TextStyle(color: muted))
+              Text(t('Archived'), style: TextStyle(color: context.textMuted))
             else
               FilledButton.tonalIcon(
                   onPressed: onStock == null ? null : () => onStock!(false),
@@ -506,16 +521,16 @@ class InventoryCard extends StatelessWidget {
       if (restocked != null) ...[
         const SizedBox(height: 12),
         Material(
-          color: const Color(0xfff2f7f6),
+          color: context.softBg,
           borderRadius: BorderRadius.circular(14),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            leading: const Icon(Icons.history_rounded, color: teal),
+            leading: Icon(Icons.history_rounded, color: context.accent),
             title: Text(t('Last restock'), style: theme.labelLarge),
             subtitle: Text(
                 "${local.formatShortDate(DateTime.parse(restocked))} · +${displayNumber(context, medicine['restock_amount'] as num)} ${medicine['unit']}"),
-            trailing: const Icon(Icons.chevron_right_rounded, color: teal),
+            trailing: Icon(Icons.chevron_right_rounded, color: context.accent),
             onTap: onHistory,
           ),
         ),

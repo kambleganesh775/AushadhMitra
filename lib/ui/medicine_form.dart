@@ -356,8 +356,8 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Row(children: [
-                              const Icon(Icons.person_outline_rounded,
-                                  color: teal),
+                              Icon(Icons.person_outline_rounded,
+                                  color: context.accent),
                               const SizedBox(width: 8),
                               Expanded(
                                   child: Text(
@@ -374,18 +374,18 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(t(diaryNotice),
-                                style: const TextStyle(color: muted)),
+                                style: TextStyle(color: context.textMuted)),
                           ),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(children: [
-                              const Icon(Icons.event_outlined,
-                                  color: teal, size: 19),
+                              Icon(Icons.event_outlined,
+                                  color: context.accent, size: 19),
                               const SizedBox(width: 8),
                               Expanded(
                                   child: Text(
                                       "${t('Date added')} · ${local.formatShortDate(DateTime.now())}",
-                                      style: const TextStyle(color: muted))),
+                                      style: TextStyle(color: context.textMuted))),
                             ]),
                           ),
                           field('Medicine name', name),
@@ -409,7 +409,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                 ChoiceChip(
                                   label: Text(t(mode)),
                                   selected: courseMode == mode,
-                                  selectedColor: mint,
+                                  selectedColor: context.accentBg,
                                   onSelected: (_) => selectCourseMode(mode),
                                 ),
                             ]),
@@ -462,8 +462,9 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                           alignment: Alignment.centerLeft,
                                           child: Text(
                                             "${t('End date')} · ${local.formatShortDate(end!)}",
-                                            style: const TextStyle(
-                                                color: muted, fontSize: 13),
+                                            style: TextStyle(
+                                                color: context.textMuted,
+                                                fontSize: 13),
                                           ),
                                         ),
                                     ],
@@ -514,7 +515,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                   ChoiceChip(
                                       label: Text(t(f)),
                                       selected: frequency == f,
-                                      selectedColor: mint,
+                                      selectedColor: context.accentBg,
                                       onSelected: (_) =>
                                           setState(() => frequency = f)),
                               ]),
@@ -543,8 +544,8 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                               for (final time in times)
                                 ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(Icons.schedule_rounded,
-                                      color: teal),
+                                  leading: Icon(Icons.schedule_rounded,
+                                      color: context.accent),
                                   title: Text(displayTime(context, time)),
                                   onTap: () => pickTime(time),
                                   trailing: Row(
@@ -585,7 +586,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                   ChoiceChip(
                                     label: Text(t(type)),
                                     selected: medicineType == type,
-                                    selectedColor: mint,
+                                    selectedColor: context.accentBg,
                                     onSelected: (_) => selectType(type),
                                   ),
                               ]),

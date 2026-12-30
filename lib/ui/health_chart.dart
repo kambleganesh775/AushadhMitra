@@ -59,7 +59,7 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
           if (widget.secondaryColor != null && widget.secondaryLabel != null)
             _LegendDot(widget.secondaryColor!, widget.secondaryLabel!),
           Text(widget.unit,
-              style: const TextStyle(color: muted, fontSize: 12)),
+              style: TextStyle(color: context.textMuted, fontSize: 12)),
         ]),
         const SizedBox(height: 8),
         AnimatedSwitcher(
@@ -74,14 +74,16 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xfff2f7f6),
+                    color: context.softBg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: line),
+                    border: Border.all(color: context.cardBorder),
                   ),
                   child: Text(
                     active.detail,
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: ink),
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: context.textPrimary),
                   ),
                 ),
         ),
@@ -101,15 +103,17 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
               builder: (_, progress, __) => SizedBox(
                 height: 180,
                 width: double.infinity,
-                child: CustomPaint(
-                  painter: _TrendPainter(
-                    points: widget.points,
-                    primaryColor: widget.primaryColor,
-                    secondaryColor: widget.secondaryColor,
-                    selectedIndex: safeIdx,
-                    progress: progress,
+                  child: CustomPaint(
+                    painter: _TrendPainter(
+                      points: widget.points,
+                      primaryColor: widget.primaryColor,
+                      secondaryColor: widget.secondaryColor,
+                      selectedIndex: safeIdx,
+                      progress: progress,
+                      gridColor: context.cardBorder,
+                      labelColor: context.textMuted,
+                    ),
                   ),
-                ),
               ),
             ),
           ),
@@ -135,8 +139,10 @@ class _LegendDot extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(label,
-              style: const TextStyle(
-                  fontSize: 12, color: ink, fontWeight: FontWeight.w600)),
+              style: TextStyle(
+                  fontSize: 12,
+                  color: context.textPrimary,
+                  fontWeight: FontWeight.w600)),
         ],
       );
 }
@@ -148,6 +154,8 @@ class _TrendPainter extends CustomPainter {
     this.secondaryColor,
     this.selectedIndex,
     this.progress = 1,
+    required this.gridColor,
+    required this.labelColor,
   });
 
   final List<ChartPoint> points;
@@ -155,6 +163,8 @@ class _TrendPainter extends CustomPainter {
   final Color? secondaryColor;
   final int? selectedIndex;
   final double progress;
+  final Color gridColor;
+  final Color labelColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -191,9 +201,9 @@ class _TrendPainter extends CustomPainter {
     double yFor(double v) => topPad + h - ((v - minVal) / range) * h;
 
     final gridPaint = Paint()
-      ..color = line
+      ..color = gridColor
       ..strokeWidth = 1;
-    final labelStyle = const TextStyle(color: muted, fontSize: 10);
+    final labelStyle = TextStyle(color: labelColor, fontSize: 10);
 
     for (var i = 0; i <= 3; i++) {
       final frac = i / 3;

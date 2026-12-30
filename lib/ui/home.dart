@@ -54,7 +54,11 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await run(() => ref.read(diaryProvider.notifier).refresh());
       if (!mounted) return;
-      openNotification();
+      final openedFromNotification = notificationTarget.value != null;
+      await openNotification();
+      if (openedFromNotification || !mounted) return;
+      await _maybePromptNotifications();
+      if (!mounted) return;
       final seen = ref.read(prefsProvider).getBool(seenGuideTourKey) ?? false;
       if (!seen && mounted) {
         setState(() {
@@ -92,6 +96,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     if (mounted) {
       setState(() {
         historyDay = DateTime.parse(rows.first['day'] as String);
+        tourStep = null;
         tab = 3;
       });
     }
@@ -228,7 +233,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                     selected: current == p['id'],
-                    selectedTileColor: mint,
+                    selectedTileColor: context.accentBg,
                     leading: const Icon(Icons.person_outline_rounded),
                     title: Text(patientName(p)),
                     trailing: current == p['id']
@@ -333,7 +338,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             return ListTile(
               contentPadding: EdgeInsets.zero,
               leading:
-                  const Icon(Icons.add_circle_outline_rounded, color: teal),
+                  Icon(Icons.add_circle_outline_rounded, color: context.accent),
               title: Text(MaterialLocalizations.of(context)
                   .formatShortDate(DateTime.parse(row['day'] as String))),
               subtitle: Text(
@@ -491,6 +496,50 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     }
   }
 
+  Future<void> _maybePromptNotifications() async {
+    final prefs = ref.read(prefsProvider);
+    if (prefs.getBool('askedNotificationPermission') == true) return;
+    final reminders = ref.read(reminderProvider);
+    if (!reminders.ready || reminders.permitted) {
+      await prefs.setBool('askedNotificationPermission', true);
+      return;
+    }
+    if (!mounted) return;
+    final allow = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            scrollable: true,
+            icon: Icon(Icons.notifications_active_rounded,
+                color: c.accent, size: 32),
+            title: Text(t('Enable medicine reminders?')),
+            content: Text(t(
+              'Allow notifications so Aushadh Mitra can alert you at dose times using your phone default alarm sound and vibration. Medicine names stay hidden on the lock screen.',
+            )),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(t('Not now')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(t('Allow')),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    await prefs.setBool('askedNotificationPermission', true);
+    if (allow && mounted) {
+      await run(() async {
+        await ref.read(diaryProvider.notifier).toggleReminders(true);
+        if (reminders.enabled && !reminders.exact) {
+          await reminders.requestExact();
+          await ref.read(diaryProvider.notifier).refresh();
+        }
+      });
+    }
+  }
+
   void nextTourStep() {
     final current = tourStep;
     if (current == null) return;
@@ -559,15 +608,15 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
         },
       );
 
-  Widget diary(DiaryState state) {
-    final date = tab == 3 ? historyDay : localDay(DateTime.now());
+  Widget diary(DiaryState state, int currentTab) {
+    final date = currentTab == 3 ? historyDay : localDay(DateTime.now());
     final next = (state.patient, state.revision, date);
     if (request != next) {
       request = next;
       records = load(state.patient, date);
     }
     return FutureBuilder<Map<String, List<Data>>>(
-      key: ValueKey((state.patient, date)),
+      key: ValueKey((state.patient, date, currentTab)),
       future: records,
       builder: (context, snap) {
         if (snap.hasError) {
@@ -589,7 +638,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
             orElse: () => patients.first);
         final doses = data['doses']!;
         // Show doses awaiting a decision first. History stays chronological.
-        final ordered = tab == 0
+        final ordered = currentTab == 0
             ? [
                 ...doses.where((d) => d['status'] == 'Pending'),
                 ...doses.where((d) => d['status'] != 'Pending')
@@ -612,13 +661,13 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           ),
         );
         return ListView(
-          key: PageStorageKey((state.patient, tab, date)),
+          key: PageStorageKey((state.patient, currentTab, date)),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           children: [
             PatientHeader(
                 name: patientName(selected),
                 onTap: disabled ? null : () => run(patientPicker)),
-            if (tab == 1) ...[
+            if (currentTab == 1) ...[
               SectionTitle(t('Medicines'), action: meds.isEmpty ? null : add),
               if (meds.isEmpty) EmptyDiary(noMedicines: true, addButton: add),
               for (final (i, m) in [
@@ -643,7 +692,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                       onDelete: disabled ? null : () => deleteMedicine(m)),
                 ),
             ] else ...[
-              if (tab == 0) ...[
+              if (currentTab == 0) ...[
                 DailySummary(day: date, doses: doses),
                 if (doses.isEmpty)
                   EmptyDiary(noMedicines: meds.isEmpty, addButton: add),
@@ -671,6 +720,9 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(diaryProvider);
+    // Single source of truth: during the guide tour, always lock the visible tab to the active step.
+    final activeTab =
+        tourStep != null ? guideTourSteps[tourStep!].tab : tab;
     return Scaffold(
       body: Stack(
         children: [
@@ -696,12 +748,12 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                     ),
                   ),
                   child: KeyedSubtree(
-                    key: ValueKey(tab),
-                    child: tab == 4
+                    key: ValueKey(activeTab),
+                    child: activeTab == 4
                         ? settings()
-                        : tab == 2
+                        : activeTab == 2
                             ? healthTab(state)
-                            : diary(state),
+                            : diary(state, activeTab),
                   ),
                 ),
               ),
@@ -716,10 +768,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration:
-            const BoxDecoration(border: Border(top: BorderSide(color: line))),
+        decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.cardBorder))),
         child: NavigationBar(
-            selectedIndex: tab,
+            selectedIndex: activeTab,
             onDestinationSelected: (i) {
               if (tourStep != null) return;
               if (i != tab) HapticFeedback.selectionClick();
@@ -745,8 +797,8 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
                 (Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
               ])
                 NavigationDestination(
-                    icon: Icon(e.$1, color: muted),
-                    selectedIcon: Icon(e.$2, color: teal),
+                    icon: Icon(e.$1, color: context.textMuted),
+                    selectedIcon: Icon(e.$2, color: context.accent),
                     label: t(e.$3)),
             ]),
       ),
