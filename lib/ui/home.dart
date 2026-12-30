@@ -9,6 +9,7 @@ import '../services/reminders.dart';
 import 'backup_dialog.dart';
 import 'design.dart';
 import 'diary_cards.dart';
+import 'guide_tour.dart';
 import 'health_page.dart';
 import 'medicine_form.dart';
 import 'settings.dart';
@@ -24,6 +25,7 @@ class DiaryHome extends ConsumerStatefulWidget {
 class _DiaryHomeState extends ConsumerState<DiaryHome>
     with WidgetsBindingObserver {
   int tab = 0;
+  int? tourStep;
   bool showReminders = false;
   DateTime historyDay = localDay(DateTime.now());
   bool busy = false;
@@ -50,7 +52,15 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await run(() => ref.read(diaryProvider.notifier).refresh());
-      if (mounted) openNotification();
+      if (!mounted) return;
+      openNotification();
+      final seen = ref.read(prefsProvider).getBool(seenGuideTourKey) ?? false;
+      if (!seen && mounted) {
+        setState(() {
+          tourStep = 0;
+          tab = guideTourSteps.first.tab;
+        });
+      }
     });
   }
 
@@ -463,6 +473,37 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
         backupMessage('Diary deleted');
       });
 
+  void startGuideTour() {
+    setState(() {
+      tourStep = 0;
+      tab = guideTourSteps.first.tab;
+    });
+  }
+
+  Future<void> finishGuideTour() async {
+    await ref.read(prefsProvider).setBool(seenGuideTourKey, true);
+    if (mounted) {
+      setState(() {
+        tourStep = null;
+        tab = 0;
+      });
+    }
+  }
+
+  void nextTourStep() {
+    final current = tourStep;
+    if (current == null) return;
+    if (current + 1 >= guideTourSteps.length) {
+      finishGuideTour();
+      return;
+    }
+    final next = current + 1;
+    setState(() {
+      tourStep = next;
+      tab = guideTourSteps[next].tab;
+    });
+  }
+
   Widget settings() {
     final reminders = ref.read(reminderProvider);
     return DiarySettings(
@@ -470,6 +511,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       reminders: reminders,
       showReminders: showReminders,
       onDelete: busy ? null : deleteDiary,
+      onReplayTour: startGuideTour,
       onLanguage: busy
           ? null
           : (code) =>
@@ -620,17 +662,29 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
   Widget build(BuildContext context) {
     final state = ref.watch(diaryProvider);
     return Scaffold(
-      body: SafeArea(
-          bottom: false,
-          child: Center(
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Center(
               child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: tab == 4
-                ? settings()
-                : tab == 2
-                    ? healthTab(state)
-                    : diary(state),
-          ))),
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: tab == 4
+                    ? settings()
+                    : tab == 2
+                        ? healthTab(state)
+                        : diary(state),
+              ),
+            ),
+          ),
+          if (tourStep != null)
+            GuideTourPopup(
+              stepIndex: tourStep!,
+              onNext: nextTourStep,
+              onSkip: finishGuideTour,
+            ),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration:
             const BoxDecoration(border: Border(top: BorderSide(color: line))),

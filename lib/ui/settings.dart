@@ -19,6 +19,7 @@ class DiarySettings extends StatefulWidget {
     required this.onExport,
     required this.onRestore,
     required this.onDelete,
+    this.onReplayTour,
     required this.backupStatus,
     required this.showReminders,
   });
@@ -33,6 +34,7 @@ class DiarySettings extends StatefulWidget {
   final VoidCallback? onExport;
   final VoidCallback? onRestore;
   final VoidCallback? onDelete;
+  final VoidCallback? onReplayTour;
   final String? backupStatus;
   final bool showReminders;
   @override
@@ -191,6 +193,12 @@ class _DiarySettingsState extends State<DiarySettings> {
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SupportEmail(),
                 const Divider(),
+                if (widget.onReplayTour != null)
+                  ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('App guide')),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: widget.onReplayTour),
                 ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(t('Privacy policy')),

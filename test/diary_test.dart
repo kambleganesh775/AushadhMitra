@@ -22,6 +22,7 @@ class TestReminders extends ReminderService {
 
 Future<Repository> launch(WidgetTester tester,
     {String? language,
+    bool seenTour = true,
     Size size = const Size(390, 844),
     double scale = 1}) async {
   tester.view.devicePixelRatio = 1;
@@ -29,8 +30,10 @@ Future<Repository> launch(WidgetTester tester,
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  SharedPreferences.setMockInitialValues(
-      {if (language != null) 'language': language});
+  SharedPreferences.setMockInitialValues({
+    if (language != null) 'language': language,
+    if (seenTour) 'seenGuideTour': true,
+  });
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   addTearDown(db.close);
@@ -59,6 +62,23 @@ void main() {
     messenger.setMockMethodCallHandler(documents, handler);
     addTearDown(() => messenger.setMockMethodCallHandler(documents, null));
   }
+
+  testWidgets('Interactive popup guide tour steps through tabs and skips cleanly',
+      (tester) async {
+    await launch(tester, seenTour: false);
+    expect(find.text('1 / 6'), findsOneWidget);
+    expect(find.text('Patient Profile'), findsOneWidget);
+    await choose(tester, 'Close & Next');
+    expect(find.text('2 / 6'), findsOneWidget);
+    expect(find.text("Today's Doses"), findsOneWidget);
+    await choose(tester, 'Close & Next');
+    expect(find.text('3 / 6'), findsOneWidget);
+    expect(find.text('Medicines & Stock'), findsOneWidget);
+    await choose(tester, 'Skip');
+    expect(find.text('Medicines & Stock'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('seenGuideTour'), isTrue);
+  });
 
   testWidgets('English is the default until a language is explicitly selected',
       (tester) async {

@@ -4,6 +4,41 @@ const translations = <String, Map<String, String>>{
   'mr': {
     'Privacy': 'गोपनीयता',
     'Privacy policy': 'गोपनीयता धोरण',
+    'Close & Next': 'बंद करा आणि पुढे',
+    'Patient Profile': 'रुग्ण प्रोफाइल',
+    'Tap your name at the top right to switch between family members or add a new profile.':
+        'कुटुंबातील सदस्य बदलण्यासाठी किंवा नवीन प्रोफाइल जोडण्यासाठी वर उजवीकडे असलेल्या नावावर टॅप करा.',
+    'See all scheduled medicines for today. Tap Taken to log intake (stock auto-deducts), Skip to miss, or Undo to revert.':
+        'आजची सर्व औषधे इथे दिसतात. घेतले (Taken) वर टॅप केल्यावर साठा आपोआप कमी होतो; वगळा (Skip) किंवा पूर्ववत (Undo) करता येते.',
+    'Medicines & Stock': 'औषधे आणि साठा',
+    'Tap Add medicine to pick Tablet/Capsule (no), Syrup (ml), or Other, set Course days or Lifetime, and use Once / Twice / 3 times presets. Use Restock or the ⋮ menu to Edit, Edit Qty, Archive, or Delete.':
+        'औषध जोडा मधून गोळी/कॅप्सूल (no), सिरप (ml) किंवा इतर निवडा, कालावधी (दिवस/आयुष्यभर) आणि १/२/३ वेळा presets सेट करा. ⋮ मेनूमधून बदला, साठा बदला, बंद करा किंवा काढून टाका.',
+    'Tap Add to record daily Blood Pressure and Blood Sugar (mg/dL or mmol/L). Filter Daily to Yearly or Custom, inspect trend charts, and tap PDF to export a printable report.':
+        'जोडा मधून दररोजचा BP आणि साखर (mg/dL किंवा mmol/L) नोंदवा. दैनिक ते वार्षिक/निवडलेला कालावधी filter करा, ट्रेंड आलेख पहा आणि PDF अहवाल जतन करा.',
+    'Dose History': 'डोस इतिहास',
+    'Use the date arrows or calendar picker to review past days, check Taken/Skipped doses, or undo any entry.':
+        'मागील दिवसांच्या नोंदी पाहण्यासाठी तारीख बाण किंवा कॅलेंडर वापरा; घेतलेले/वगळलेले डोस पहा किंवा पूर्ववत करा.',
+    'Settings, Alarms & Backup': 'सेटिंग्ज, अलार्म आणि बॅकअप',
+    'Switch language (English, Marathi, Hindi), enable device alarm reminders and precise alarms, test alerts, and save/restore encrypted local backups. Replay this guide anytime under App guide.':
+        'भाषा बदला (English, मराठी, हिंदी), डिफॉल्ट अलार्म स्मरणसूचना आणि अचूक अलार्म सुरू करा, आणि पासवर्ड-सुरक्षित बॅकअप जतन/परत आणा. हा गाइड कधीही सेटिंग्जमधून पुन्हा पाहता येईल.',
+    'Quick guide': 'अॅप मार्गदर्शक',
+    'App guide': 'अॅप मार्गदर्शक पुन्हा पहा',
+    'Get started': 'सुरू करा',
+    'Welcome to Aushadh Mitra': 'औषध मित्र मध्ये स्वागत आहे',
+    'Your simple offline medicine diary and health tracker for you and your family. Add profiles and track everything in one place.':
+        'तुमच्या आणि कुटुंबासाठी सोपी ऑफलाइन औषध डायरी आणि आरोग्य ट्रॅकर. वेगवेगळे प्रोफाइल जोडून सर्व माहिती एकाच ठिकाणी जतन करा.',
+    'Medicines & Schedules': 'औषधे आणि वेळापत्रक',
+    'Select Tablet or Capsule (no), Syrup (ml), or Other. Set Course days or Lifetime, use Once / Twice / 3 times presets, and edit medicines anytime.':
+        'गोळी किंवा कॅप्सूल (no), सिरप (ml), किंवा इतर निवडा. ठराविक दिवस किंवा आयुष्यभर सेट करा, १/२/३ वेळा presets वापरा आणि कधीही औषध बदला.',
+    'Alarm Reminders': 'अलार्म स्मरणसूचना',
+    'Get alerts using your phone default alarm sound and vibration. Medicine names stay hidden on the lock screen for privacy.':
+        'फोनच्या डिफॉल्ट अलार्म आवाज आणि व्हायब्रेशनसह स्मरणसूचना मिळवा. गोपनीयतेसाठी लॉक स्क्रीनवर औषधांचे नाव दिसत नाही.',
+    'Health Tracking & PDF': 'आरोग्य ट्रॅकिंग आणि PDF',
+    'Log daily Blood Pressure and Blood Sugar (mg/dL or mmol/L), view trend charts, filter by day to year, and export printable PDF reports.':
+        'दररोजचा रक्तदाब (BP) आणि साखर (mg/dL किंवा mmol/L) नोंदवा, ट्रेंड आलेख पहा आणि PDF अहवाल जतन करा.',
+    'Private & Local Backups': 'गोपनीयता आणि स्थानिक बॅकअप',
+    'Your records stay on this device with no ads or analytics. Save password-encrypted local backups anytime in Settings.':
+        'सर्व नोंदी तुमच्या फोनवरच सुरक्षित राहतात. जाहिराती किंवा ट्रॅकिंग नाही. सेटिंग्जमधून पासवर्ड-सुरक्षित बॅकअप घ्या.',
     'About & support': 'ॲपविषयी आणि मदत',
     'Contact support': 'मदतीसाठी संपर्क',
     'Copy email': 'ईमेल कॉपी करा',
@@ -242,6 +277,41 @@ const translations = <String, Map<String, String>>{
   'hi': {
     'Privacy': 'गोपनीयता',
     'Privacy policy': 'गोपनीयता नीति',
+    'Close & Next': 'बंद करें और आगे बढ़ें',
+    'Patient Profile': 'मरीज प्रोफ़ाइल',
+    'Tap your name at the top right to switch between family members or add a new profile.':
+        'परिवार के सदस्य बदलने या नई प्रोफ़ाइल जोड़ने के लिए ऊपर दाएँ तरफ़ अपने नाम पर टैप करें।',
+    'See all scheduled medicines for today. Tap Taken to log intake (stock auto-deducts), Skip to miss, or Undo to revert.':
+        'आज की सभी दवाएँ यहाँ दिखती हैं। ले ली (Taken) पर टैप करने से स्टॉक अपने-आप घटता है; छोड़ें (Skip) या वापस करें (Undo) उपलब्ध है।',
+    'Medicines & Stock': 'दवाइयाँ और स्टॉक',
+    'Tap Add medicine to pick Tablet/Capsule (no), Syrup (ml), or Other, set Course days or Lifetime, and use Once / Twice / 3 times presets. Use Restock or the ⋮ menu to Edit, Edit Qty, Archive, or Delete.':
+        'दवा जोड़ें से गोली/कैप्सूल (no), सिरप (ml) या अन्य चुनें, अवधि (दिन/आजीवन) और १/२/३ बार presets सेट करें। ⋮ मेनू से बदलें, मात्रा बदलें, बंद करें या हटाएँ।',
+    'Tap Add to record daily Blood Pressure and Blood Sugar (mg/dL or mmol/L). Filter Daily to Yearly or Custom, inspect trend charts, and tap PDF to export a printable report.':
+        'जोड़ें से रोज़ का BP और ब्लड शुगर (mg/dL या mmol/L) दर्ज करें। दैनिक से वार्षिक/कस्टम फ़िल्टर करें, ट्रेंड चार्ट देखें और PDF रिपोर्ट सहेजें।',
+    'Dose History': 'खुराक इतिहास',
+    'Use the date arrows or calendar picker to review past days, check Taken/Skipped doses, or undo any entry.':
+        'पिछले दिनों का रिकॉर्ड देखने, ली गई/छोड़ी गई खुराक जाँचने या वापस करने के लिए तारीख़ तीर या कैलेंडर चुनें।',
+    'Settings, Alarms & Backup': 'सेटिंग्स, अलार्म और बैकअप',
+    'Switch language (English, Marathi, Hindi), enable device alarm reminders and precise alarms, test alerts, and save/restore encrypted local backups. Replay this guide anytime under App guide.':
+        'भाषा बदलें (English, मराठी, हिंदी), डिफ़ॉल्ट अलार्म रिमाइंडर और सटीक अलार्म चालू करें, और पासवर्ड-सुरक्षित लोकल बैकअप लें। यह गाइड सेटिंग्स से कभी भी दोबारा देखें।',
+    'Quick guide': 'ऐप गाइड',
+    'App guide': 'ऐप गाइड फिर देखें',
+    'Get started': 'शुरू करें',
+    'Welcome to Aushadh Mitra': 'औषध मित्र में आपका स्वागत है',
+    'Your simple offline medicine diary and health tracker for you and your family. Add profiles and track everything in one place.':
+        'आपके और परिवार के लिए सरल ऑफ़लाइन दवा डायरी और स्वास्थ्य ट्रैकर। प्रोफ़ाइल जोड़कर सब कुछ एक जगह सहेजें।',
+    'Medicines & Schedules': 'दवाइयाँ और समय सारणी',
+    'Select Tablet or Capsule (no), Syrup (ml), or Other. Set Course days or Lifetime, use Once / Twice / 3 times presets, and edit medicines anytime.':
+        'गोली या कैप्सूल (no), सिरप (ml), या अन्य चुनें। निश्चित दिन या आजीवन चुनें, १/२/३ बार presets उपयोग करें और कभी भी बदलें।',
+    'Alarm Reminders': 'अलार्म रिमाइंडर',
+    'Get alerts using your phone default alarm sound and vibration. Medicine names stay hidden on the lock screen for privacy.':
+        'फ़ोन के डिफ़ॉल्ट अलार्म और वाइब्रेशन के साथ रिमाइंडर पाएँ। गोपनीयता के लिए लॉक स्क्रीन पर दवा का नाम नहीं दिखता।',
+    'Health Tracking & PDF': 'स्वास्थ्य ट्रैकिंग और PDF',
+    'Log daily Blood Pressure and Blood Sugar (mg/dL or mmol/L), view trend charts, filter by day to year, and export printable PDF reports.':
+        'रोज़ का BP और ब्लड शुगर (mg/dL या mmol/L) दर्ज करें, ट्रेंड चार्ट देखें और PDF रिपोर्ट सहेजें।',
+    'Private & Local Backups': 'गोपनीयता और लोकल बैकअप',
+    'Your records stay on this device with no ads or analytics. Save password-encrypted local backups anytime in Settings.':
+        'आपका डेटा इसी डिवाइस पर सुरक्षित रहता है। कोई विज्ञापन नहीं। सेटिंग्स से पासवर्ड-सुरक्षित बैकअप लें।',
     'About & support': 'ऐप की जानकारी और सहायता',
     'Contact support': 'सहायता के लिए संपर्क',
     'Copy email': 'ईमेल कॉपी करें',
