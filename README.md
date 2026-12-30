@@ -4,7 +4,7 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 
 ## Download Android APK
 
-- **[Download Aushadh Mitra v1.5.0 (APK, 62.0 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.5.0.apk)**
+- **[Download Aushadh Mitra v1.6.0 (APK, 92.2 MB)](https://github.com/kambleganesh775/AushadhMitra/raw/main/releases/Aushadh-Mitra-v1.6.0.apk)**
   - Requires Android 7.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`), targets **Android 17 (API 37)**.
   - Release-mode test APK (signed with the local debug key). Enable *"Install from unknown sources"* if prompted by Android.
 
@@ -44,23 +44,24 @@ Offline medicine diary and health tracker (Blood Pressure & Blood Sugar) for And
 - **Languages:** English (default), Marathi (`मराठी`), and Hindi (`हिंदी`).
 - **Streamlined home screen:** Reminder status, test notification, and exact-alarm controls live under **Settings → Notifications**.
 - **Automatic Dark Mode:** Follows your phone's system Light/Dark theme (`ThemeMode.system`) across all screens, forms, charts, dialogs, and popups.
-- **First-launch reminder permission prompt:** Asks to enable medicine reminders (`Allow` / `Not now`) immediately on first open (followed by the guide tour), requesting notification & exact alarm access in one tap.
-- **Interactive 6-step Guide Tour:** Transparent frosted-glass bottom popups walk first-time users through every feature in simple bullets (`Patient Profile` → `Today's Doses` → `Medicines & Stock` → `Health Tracking & PDF` → `Dose History` → `Settings, Alarms & Backup`) while keeping the real screen 100% visible above, with **Next**, **Done**, **Skip**, and locked tab sync. Replay anytime under **Settings → App guide**.
+- **Camera Medicine Scanner (100% offline OCR):** Tap the scan icon inside **Add / Edit medicine** to capture or pick a photo of a tablet strip, capsule strip, syrup bottle, or box. On-device Google ML Kit OCR extracts ranked medicine name candidates (filtering out `MFG`, `EXP`, `MRP`, batch numbers, dates, and URLs), prioritizes large brand names on syrup bottles/boxes, auto-detects **`Tablet (no)` / `Capsule (no)` / `Syrup (ml)`**, and deletes the temporary photo immediately after reading.
+- **First-launch reminder permission prompt:** Directly triggers the system notification permission prompt on first open (followed by the guide tour), keeping onboarding fast and native.
+- **Interactive 6-step Coach-Mark Guide Tour:** Highlights the actual target buttons/tabs with a glowing ring, pointing hand icon, and compact floating tooltip (`Skip` / `Next` / `Done`) across `Patient Profile` → `Today's Doses` → `Medicines & Stock` → `Health Tracking & PDF` → `Dose History` → `Settings, Alarms & Backup`. Replay anytime under **Settings → App guide**.
 - **Smooth UI Animations & Haptics:** Native Flutter transitions across tabs, forms, dose cards, progress bar, left-to-right animated BP/Sugar charts, popup guide tour steps, and dynamic form fields (respects system Reduce Motion).
 - **Bottom-sheet layout polish:** Patient picker and Restock history sheets respect safe-area insets and balanced padding on edge-to-edge Android navigation bars.
 - **Offline & private:** No ads, no analytics, no servers, and no Google Drive/cloud dependency. Local encrypted backup & restore uses AES-256-GCM with PBKDF2-HMAC-SHA256 (`.ambackup`, up to 20 MiB, format v3 including `health_records`, backwards-compatible with v1 & v2).
 
-## Current Build Status (`v1.5.0+9`)
+## Current Build Status (`v1.6.0+10`)
 
 - **Package / Bundle ID:** `org.aushadh.aushadh_mitra` (Android) / `org.aushadh.aushadhMitra` (iOS)
-- **Version:** `1.5.0+9` (see `pubspec.yaml`)
+- **Version:** `1.6.0+10` (see `pubspec.yaml`)
 - **Static analysis:** `flutter analyze` — **0 issues**
-- **Automated tests:** `flutter test` — **21/21 passing** (unit, backup v3, restock, schedule, health tracking/PDF, guide tour, and widget tests)
+- **Automated tests:** `flutter test` — **26/26 passing** (unit, scanner parser, backup v3, restock, schedule, health tracking/PDF, guide tour, and widget tests)
 - **Database schema:** Drift SQLite **v3** (`patients`, `medicines`, `doses`, `restocks`, `health_records`)
 - **PDF engine:** `pdf: 3.11.3` (with `image: 4.5.4` override for compatibility)
 - **Android release build:** Targets **Android 17 (`compileSdk`/`targetSdk` 37)** with R8 minification (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), and ProGuard keep rules enabled (`android/app/proguard-rules.pro`). Uses **Gradle 8.14.3** and **JDK 21**.
-- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**47.64 MB**, `v1.5.0+9`, Android 17 / API 37, signature verified with `jarsigner`).
-- **Local test APK:** `releases/Aushadh-Mitra-v1.5.0.apk` (**62.03 MB**, debug-signed via `-PlocalTestApk=true`).
+- **Play Store bundle:** Signed `build/app/outputs/bundle/release/app-release.aab` (**61.75 MB**, `v1.6.0+10`, Android 17 / API 37, signature verified with `jarsigner`).
+- **Local test APK:** `releases/Aushadh-Mitra-v1.6.0.apk` (**92.18 MB**, debug-signed via `-PlocalTestApk=true`).
 - **iOS:** Native Xcode project is included (`ios/`). Building an `.ipa` requires macOS + Xcode or a cloud Mac CI service (e.g. Codemagic / GitHub Actions).
 
 ## Setup & Checks

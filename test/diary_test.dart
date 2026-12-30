@@ -64,27 +64,24 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(documents, null));
   }
 
-  testWidgets('Interactive popup guide tour steps through tabs and skips cleanly',
+  testWidgets('Interactive coach-mark tour steps through tabs and skips cleanly',
       (tester) async {
     await launch(tester, seenTour: false);
-    expect(find.text('1 / 6 · Today'), findsOneWidget);
-    expect(find.text('Patient Profile'), findsOneWidget);
+    expect(find.text('1/6 · Patient Profile'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
     );
     await choose(tester, 'Next');
-    expect(find.text('2 / 6 · Today'), findsOneWidget);
-    expect(find.text("Today's Doses"), findsOneWidget);
+    expect(find.text("2/6 · Today's Doses"), findsOneWidget);
     await choose(tester, 'Next');
-    expect(find.text('3 / 6 · Medicines'), findsOneWidget);
-    expect(find.text('Medicines & Stock'), findsOneWidget);
+    expect(find.text('3/6 · Medicines & Stock'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       1,
     );
     await choose(tester, 'Skip');
-    expect(find.text('Medicines & Stock'), findsNothing);
+    expect(find.text('3/6 · Medicines & Stock'), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,

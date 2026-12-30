@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/repository.dart';
 import '../data/schedule.dart';
 import '../services/controller.dart';
+import '../services/medicine_scanner.dart';
 import 'design.dart';
 import 'strings.dart';
 import 'privacy.dart';
@@ -37,6 +39,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
   String frequency = 'Daily';
   final times = <String>['08:00'];
   bool saving = false;
+  bool scanning = false;
 
   static const _medicineTypes = ['Tablet', 'Capsule', 'Syrup', 'Other'];
 
@@ -268,8 +271,181 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
     }
   }
 
+  Future<void> _scanMedicine() async {
+    FocusScope.of(context).unfocus();
+    final t = context.tr;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Icon(Icons.document_scanner_outlined, color: ctx.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(t('Scan medicine'),
+                      style: Theme.of(ctx).textTheme.titleLarge),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                t('Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.'),
+                style: TextStyle(color: ctx.textMuted),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(t('Take photo')),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(ctx, ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(t('Choose from gallery')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    setState(() => scanning = true);
+    try {
+      final result = await scanMedicineFromSource(source);
+      if (!mounted) return;
+      if (result == null) return;
+      if (result.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t(
+              'Could not read medicine name. Try clearer lighting or enter manually.')),
+        ));
+        return;
+      }
+
+      var applyDetectedType = result.detectedType != null;
+      final selectedName = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final detected = result.detectedType;
+            return SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(t('Select medicine name'),
+                          style: Theme.of(ctx).textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      Text(
+                        t('Tap the best match. You can edit it before saving.'),
+                        style: TextStyle(color: ctx.textMuted, fontSize: 13),
+                      ),
+                      if (detected != null) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FilterChip(
+                            avatar: Icon(
+                              detected == 'Syrup'
+                                  ? Icons.water_drop_outlined
+                                  : Icons.medication_outlined,
+                              size: 18,
+                              color: ctx.accent,
+                            ),
+                            label: Text(
+                              '${t('Detected type')}: ${t(detected)} (${detected == 'Syrup' ? 'ml' : 'no'})',
+                            ),
+                            selected: applyDetectedType,
+                            selectedColor: ctx.accentBg,
+                            onSelected: (v) =>
+                                setSheetState(() => applyDetectedType = v),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: result.candidates.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final candidate = result.candidates[index];
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 2),
+                              leading: CircleAvatar(
+                                radius: 16,
+                                backgroundColor:
+                                    index == 0 ? ctx.accentBg : ctx.softBg,
+                                child: Text(
+                                  '${index + 1}',
+                                  style: TextStyle(
+                                    color:
+                                        index == 0 ? ctx.accent : ctx.textMuted,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                candidate,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              trailing: Icon(Icons.chevron_right_rounded,
+                                  color: ctx.textMuted),
+                              onTap: () => Navigator.pop(ctx, candidate),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      if (selectedName != null && mounted) {
+        name.text = selectedName;
+        if (applyDetectedType && result.detectedType != null) {
+          selectType(result.detectedType!);
+        }
+        setState(() {});
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t(
+              'Could not read medicine name. Try clearer lighting or enter manually.')),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => scanning = false);
+    }
+  }
+
   Widget field(String label, TextEditingController controller,
-      {bool numeric = false, String? suffix}) {
+      {bool numeric = false, String? suffix, Widget? suffixIcon}) {
     final t = context.tr;
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -285,6 +461,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
         decoration: InputDecoration(
           labelText: t(label),
           suffixText: suffix,
+          suffixIcon: suffixIcon,
         ),
         validator: (value) {
           if (controller == notes) return null;
@@ -388,7 +565,23 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                       style: TextStyle(color: context.textMuted))),
                             ]),
                           ),
-                          field('Medicine name', name),
+                          field(
+                            'Medicine name',
+                            name,
+                            suffixIcon: IconButton(
+                              tooltip: t('Scan medicine'),
+                              onPressed:
+                                  scanning || saving ? null : _scanMedicine,
+                              icon: scanning
+                                  ? const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : Icon(Icons.document_scanner_outlined,
+                                      color: context.accent),
+                            ),
+                          ),
                           field('Dose instructions', dose),
                           field('Notes', notes),
                           const SizedBox(height: 8),

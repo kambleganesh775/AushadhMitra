@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Aushadh Mitra uses the camera only on your device to scan medicine labels and fill the medicine name.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Aushadh Mitra lets you choose a photo of a medicine label to read its name on your device.</string>
 </dict>
 </plist>

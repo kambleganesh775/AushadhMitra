@@ -1,7 +1,7 @@
 name: aushadh_mitra
 description: Offline medicine diary for Android and iPhone.
 publish_to: none
-version: 1.5.0+9
+version: 1.6.0+10
 environment:
   sdk: '>=3.6.0 <4.0.0'
 dependencies:
@@ -19,6 +19,8 @@ dependencies:
   file_picker: 10.3.3
   shared_preferences: 2.5.3
   pdf: 3.11.3
+  image_picker: ^1.1.2
+  google_mlkit_text_recognition: ^0.15.0
 dependency_overrides:
   image: 4.5.4
 dev_dependencies:

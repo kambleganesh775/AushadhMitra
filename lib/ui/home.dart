@@ -27,6 +27,9 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     with WidgetsBindingObserver {
   int tab = 0;
   int? tourStep;
+  final _profileKey = GlobalKey();
+  final _navBarKey = GlobalKey();
+  Rect? _tourRect;
   bool showReminders = false;
   DateTime historyDay = localDay(DateTime.now());
   bool busy = false;
@@ -61,10 +64,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
       if (!mounted) return;
       final seen = ref.read(prefsProvider).getBool(seenGuideTourKey) ?? false;
       if (!seen && mounted) {
-        setState(() {
-          tourStep = 0;
-          tab = guideTourSteps.first.tab;
-        });
+        startGuideTour();
       }
     });
   }
@@ -479,11 +479,43 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
         backupMessage('Diary deleted');
       });
 
+  void _measureTourTarget() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || tourStep == null) return;
+      final step = tourStep!;
+      Rect? rect;
+      if (step == 0) {
+        final box = _profileKey.currentContext?.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) {
+          rect = box.localToGlobal(Offset.zero) & box.size;
+        }
+      } else {
+        final barBox = _navBarKey.currentContext?.findRenderObject() as RenderBox?;
+        if (barBox != null && barBox.hasSize) {
+          final origin = barBox.localToGlobal(Offset.zero);
+          final tabIndex = guideTourSteps[step].tab;
+          final tabWidth = barBox.size.width / 5;
+          rect = Rect.fromLTWH(
+            origin.dx + tabWidth * tabIndex,
+            origin.dy,
+            tabWidth,
+            barBox.size.height,
+          );
+        }
+      }
+      if (rect != _tourRect) {
+        setState(() => _tourRect = rect);
+      }
+    });
+  }
+
   void startGuideTour() {
     setState(() {
       tourStep = 0;
+      _tourRect = null;
       tab = guideTourSteps.first.tab;
     });
+    _measureTourTarget();
   }
 
   Future<void> finishGuideTour() async {
@@ -491,6 +523,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     if (mounted) {
       setState(() {
         tourStep = null;
+        _tourRect = null;
         tab = 0;
       });
     }
@@ -500,44 +533,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     final prefs = ref.read(prefsProvider);
     if (prefs.getBool('askedNotificationPermission') == true) return;
     final reminders = ref.read(reminderProvider);
-    if (!reminders.ready || reminders.permitted) {
-      await prefs.setBool('askedNotificationPermission', true);
-      return;
-    }
-    if (!mounted) return;
-    final allow = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            scrollable: true,
-            icon: Icon(Icons.notifications_active_rounded,
-                color: c.accent, size: 32),
-            title: Text(t('Enable medicine reminders?')),
-            content: Text(t(
-              'Allow notifications so Aushadh Mitra can alert you at dose times using your phone default alarm sound and vibration. Medicine names stay hidden on the lock screen.',
-            )),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(t('Not now')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(t('Allow')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
     await prefs.setBool('askedNotificationPermission', true);
-    if (allow && mounted) {
-      await run(() async {
-        await ref.read(diaryProvider.notifier).toggleReminders(true);
-        if (reminders.enabled && !reminders.exact) {
-          await reminders.requestExact();
-          await ref.read(diaryProvider.notifier).refresh();
-        }
-      });
-    }
+    if (!reminders.ready || reminders.permitted || !mounted) return;
+    // Ask the OS directly for notification permission without an extra dialog.
+    await run(() => ref.read(diaryProvider.notifier).toggleReminders(true));
   }
 
   void nextTourStep() {
@@ -550,8 +549,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     final next = current + 1;
     setState(() {
       tourStep = next;
+      _tourRect = null;
       tab = guideTourSteps[next].tab;
     });
+    _measureTourTarget();
   }
 
   Widget settings() {
@@ -665,6 +666,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           children: [
             PatientHeader(
+                key: currentTab == 0 ? _profileKey : null,
                 name: patientName(selected),
                 onTap: disabled ? null : () => run(patientPicker)),
             if (currentTab == 1) ...[
@@ -723,10 +725,13 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     // Single source of truth: during the guide tour, always lock the visible tab to the active step.
     final activeTab =
         tourStep != null ? guideTourSteps[tourStep!].tab : tab;
-    return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
+    if (tourStep != null && _tourRect == null) {
+      _measureTourTarget();
+    }
+    return Stack(
+      children: [
+        Scaffold(
+          body: SafeArea(
             bottom: false,
             child: Center(
               child: ConstrainedBox(
@@ -759,49 +764,55 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
               ),
             ),
           ),
-          if (tourStep != null)
-            GuideTourPopup(
-              stepIndex: tourStep!,
-              onNext: nextTourStep,
-              onSkip: finishGuideTour,
-            ),
-        ],
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: context.cardBorder))),
-        child: NavigationBar(
-            selectedIndex: activeTab,
-            onDestinationSelected: (i) {
-              if (tourStep != null) return;
-              if (i != tab) HapticFeedback.selectionClick();
-              setState(() {
-                showReminders = false;
-                tab = i;
-              });
-            },
-            destinations: [
-              for (final e in [
-                (Icons.today_outlined, Icons.today_rounded, 'Today'),
-                (
-                  Icons.medication_outlined,
-                  Icons.medication_rounded,
-                  'Medicines'
-                ),
-                (
-                  Icons.monitor_heart_outlined,
-                  Icons.monitor_heart_rounded,
-                  'Health'
-                ),
-                (Icons.history_rounded, Icons.history_rounded, 'History'),
-                (Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
-              ])
-                NavigationDestination(
-                    icon: Icon(e.$1, color: context.textMuted),
-                    selectedIcon: Icon(e.$2, color: context.accent),
-                    label: t(e.$3)),
-            ]),
-      ),
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.cardBorder))),
+            child: NavigationBar(
+                key: _navBarKey,
+                selectedIndex: activeTab,
+                onDestinationSelected: (i) {
+                  if (tourStep != null) return;
+                  if (i != tab) HapticFeedback.selectionClick();
+                  setState(() {
+                    showReminders = false;
+                    tab = i;
+                  });
+                },
+                destinations: [
+                  for (final e in [
+                    (Icons.today_outlined, Icons.today_rounded, 'Today'),
+                    (
+                      Icons.medication_outlined,
+                      Icons.medication_rounded,
+                      'Medicines'
+                    ),
+                    (
+                      Icons.monitor_heart_outlined,
+                      Icons.monitor_heart_rounded,
+                      'Health'
+                    ),
+                    (Icons.history_rounded, Icons.history_rounded, 'History'),
+                    (
+                      Icons.settings_outlined,
+                      Icons.settings_rounded,
+                      'Settings'
+                    ),
+                  ])
+                    NavigationDestination(
+                        icon: Icon(e.$1, color: context.textMuted),
+                        selectedIcon: Icon(e.$2, color: context.accent),
+                        label: t(e.$3)),
+                ]),
+          ),
+        ),
+        if (tourStep != null)
+          GuideTourOverlay(
+            stepIndex: tourStep!,
+            targetRect: _tourRect,
+            onNext: nextTourStep,
+            onSkip: finishGuideTour,
+          ),
+      ],
     );
   }
 }

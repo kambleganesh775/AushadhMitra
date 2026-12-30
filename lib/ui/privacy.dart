@@ -54,6 +54,11 @@ class PrivacyPage extends StatelessWidget {
       'The phone uses local time, notification access and optional alarm access to schedule alerts. Alerts can appear on the lock screen. They omit names and dose instructions. You can turn them off in Settings.'
     ),
     (
+      Icons.document_scanner_outlined,
+      'Camera & scanning',
+      'When you tap Scan medicine, camera or photo access is used only on your device to read the label text. Photos are never uploaded and temporary scan files are deleted right after reading.'
+    ),
+    (
       Icons.delete_outline_rounded,
       'Keeping and deleting records',
       'Records stay until you replace them by restoring a backup, delete the diary in Settings or uninstall the app. Archiving keeps history. Delete any exported files separately in your file manager.'

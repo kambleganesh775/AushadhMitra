@@ -22,6 +22,19 @@ const translations = <String, Map<String, String>>{
     'Choose English, Marathi, or Hindi.': 'English, मराठी किंवा हिंदी निवडा.',
     'Turn on alarm reminders & test alert.': 'अलार्म स्मरणसूचना सुरू करा आणि तपासा.',
     'Save/restore encrypted local backup.': 'पासवर्ड-सुरक्षित बॅकअप जतन/परत आणा.',
+    'Tap here to switch or add family profiles.':
+        'कुटुंबाचे प्रोफाइल बदलण्यासाठी किंवा नवीन जोडण्यासाठी इथे टॅप करा.',
+    'Tap here to see doses & mark Taken / Skip / Undo.':
+        'आजचे डोस पाहण्यासाठी आणि Taken / Skip / Undo करण्यासाठी इथे टॅप करा.',
+    'Add Tablet (no) / Syrup (ml), presets, Restock & ⋮ Edit/Delete.':
+        'गोळी (no) / सिरप (ml), presets, Restock आणि ⋮ Edit/Delete साठी.',
+    'Log BP & Blood Sugar (mg/dL), view charts & export PDF.':
+        'BP व साखर (mg/dL) नोंदवा, आलेख पहा आणि PDF सेव्ह करा.',
+    'Tap here to check or undo past days.':
+        'मागील दिवसांचे डोस पाहण्यासाठी किंवा पूर्ववत करण्यासाठी.',
+    'Language, alarm reminders, encrypted backup & App guide.':
+        'भाषा, अलार्म स्मरणसूचना, सुरक्षित बॅकअप आणि अॅप गाइड.',
+    'Settings & Backup': 'सेटिंग्ज आणि बॅकअप',
     'Patient Profile': 'रुग्ण प्रोफाइल',
     'Tap your name at the top right to switch between family members or add a new profile.':
         'कुटुंबातील सदस्य बदलण्यासाठी किंवा नवीन प्रोफाइल जोडण्यासाठी वर उजवीकडे असलेल्या नावावर टॅप करा.',
@@ -136,6 +149,20 @@ const translations = <String, Map<String, String>>{
         'पहिले औषध आणि त्याची वेळ जोडा. तुमचे रोजचे वेळापत्रक इथे दिसेल.',
     'Medicine details': 'औषधाची माहिती',
     'Medicine name': 'औषधाचे नाव',
+    'Scan medicine': 'औषध स्कॅन करा',
+    'Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.':
+        'गोळ्यांचे पाकीट, सिरपची बाटली किंवा बॉक्सवर कॅमेरा धरा. स्कॅनिंग ऑफलाइन आणि तुमच्या फोनवरच होते.',
+    'Take photo': 'फोटो काढा',
+    'Choose from gallery': 'गॅलरीमधून निवडा',
+    'Select medicine name': 'औषधाचे नाव निवडा',
+    'Tap the best match. You can edit it before saving.':
+        'योग्य नावावर टॅप करा. जतन करण्यापूर्वी तुम्ही ते बदलू शकता.',
+    'Detected type': 'ओळखलेला प्रकार',
+    'Could not read medicine name. Try clearer lighting or enter manually.':
+        'औषधाचे नाव वाचता आले नाही. चांगल्या प्रकाशात पुन्हा प्रयत्न करा किंवा हाताने भरा.',
+    'Camera & scanning': 'कॅमेरा आणि स्कॅनिंग',
+    'When you tap Scan medicine, camera or photo access is used only on your device to read the label text. Photos are never uploaded and temporary scan files are deleted right after reading.':
+        'तुम्ही औषध स्कॅन करा दाबता तेव्हा कॅमेरा किंवा फोटो परवानगी फक्त तुमच्या फोनवर लेबल वाचण्यासाठी वापरली जाते. फोटो कुठेही अपलोड केले जात नाहीत आणि स्कॅननंतर तात्पुरती फाइल लगेच पुसली जाते.',
     'Medicine course': 'औषधाचा कालावधी',
     'Course days': 'ठराविक दिवस',
     'Lifetime': 'आयुष्यभर',
@@ -317,6 +344,19 @@ const translations = <String, Map<String, String>>{
     'Choose English, Marathi, or Hindi.': 'English, मराठी या हिंदी चुनें।',
     'Turn on alarm reminders & test alert.': 'अलार्म रिमाइंडर चालू करें और जाँचें।',
     'Save/restore encrypted local backup.': 'पासवर्ड-सुरक्षित बैकअप सहेजें/वापस लाएँ।',
+    'Tap here to switch or add family profiles.':
+        'परिवार की प्रोफ़ाइल बदलने या नई जोड़ने के लिए यहाँ टैप करें।',
+    'Tap here to see doses & mark Taken / Skip / Undo.':
+        'आज की खुराक देखने और Taken / Skip / Undo करने के लिए यहाँ टैप करें।',
+    'Add Tablet (no) / Syrup (ml), presets, Restock & ⋮ Edit/Delete.':
+        'गोली (no) / सिरप (ml), presets, Restock और ⋮ Edit/Delete के लिए।',
+    'Log BP & Blood Sugar (mg/dL), view charts & export PDF.':
+        'BP और शुगर (mg/dL) दर्ज करें, चार्ट देखें और PDF सहेजें।',
+    'Tap here to check or undo past days.':
+        'पिछले दिनों की खुराक देखने या वापस करने के लिए।',
+    'Language, alarm reminders, encrypted backup & App guide.':
+        'भाषा, अलार्म रिमाइंडर, सुरक्षित बैकअप और ऐप गाइड।',
+    'Settings & Backup': 'सेटिंग्स और बैकअप',
     'Patient Profile': 'मरीज प्रोफ़ाइल',
     'Tap your name at the top right to switch between family members or add a new profile.':
         'परिवार के सदस्य बदलने या नई प्रोफ़ाइल जोड़ने के लिए ऊपर दाएँ तरफ़ अपने नाम पर टैप करें।',
@@ -430,6 +470,20 @@ const translations = <String, Map<String, String>>{
         'पहली दवा और उसका समय जोड़ें। आपका रोज़ का समय यहाँ दिखेगा।',
     'Medicine details': 'दवा की जानकारी',
     'Medicine name': 'दवा का नाम',
+    'Scan medicine': 'दवा स्कैन करें',
+    'Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.':
+        'गोली की पट्टी, सिरप की बोतल या डिब्बे पर कैमरा रखें। स्कैनिंग ऑफ़लाइन और आपके फ़ोन पर ही होती है।',
+    'Take photo': 'फ़ोटो लें',
+    'Choose from gallery': 'गैलरी से चुनें',
+    'Select medicine name': 'दवा का नाम चुनें',
+    'Tap the best match. You can edit it before saving.':
+        'सही नाम पर टैप करें। सहेजने से पहले आप इसे बदल सकते हैं।',
+    'Detected type': 'पहचाना गया प्रकार',
+    'Could not read medicine name. Try clearer lighting or enter manually.':
+        'दवा का नाम पढ़ा नहीं जा सका। साफ़ रोशनी में फिर से प्रयास करें या हाथ से लिखें।',
+    'Camera & scanning': 'कैमरा और स्कैनिंग',
+    'When you tap Scan medicine, camera or photo access is used only on your device to read the label text. Photos are never uploaded and temporary scan files are deleted right after reading.':
+        'जब आप दवा स्कैन करें दबाते हैं, तो कैमरा या फ़ोटो अनुमति केवल आपके डिवाइस पर लेबल पढ़ने के लिए उपयोग होती है। फ़ोटो कहीं अपलोड नहीं होते और स्कैन के बाद अस्थायी फ़ाइल तुरंत हटा दी जाती है।',
     'Medicine course': 'दवा की अवधि',
     'Course days': 'निश्चित दिन',
     'Lifetime': 'आजीवन',
