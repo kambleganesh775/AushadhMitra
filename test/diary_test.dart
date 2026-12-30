@@ -66,13 +66,13 @@ void main() {
   testWidgets('Interactive popup guide tour steps through tabs and skips cleanly',
       (tester) async {
     await launch(tester, seenTour: false);
-    expect(find.text('1 / 6'), findsOneWidget);
+    expect(find.text('1 / 6 · Today'), findsOneWidget);
     expect(find.text('Patient Profile'), findsOneWidget);
-    await choose(tester, 'Close & Next');
-    expect(find.text('2 / 6'), findsOneWidget);
+    await choose(tester, 'Next');
+    expect(find.text('2 / 6 · Today'), findsOneWidget);
     expect(find.text("Today's Doses"), findsOneWidget);
-    await choose(tester, 'Close & Next');
-    expect(find.text('3 / 6'), findsOneWidget);
+    await choose(tester, 'Next');
+    expect(find.text('3 / 6 · Medicines'), findsOneWidget);
     expect(find.text('Medicines & Stock'), findsOneWidget);
     await choose(tester, 'Skip');
     expect(find.text('Medicines & Stock'), findsNothing);

@@ -721,6 +721,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
         child: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: (i) {
+              if (tourStep != null) return;
               if (i != tab) HapticFeedback.selectionClick();
               setState(() {
                 showReminders = false;
