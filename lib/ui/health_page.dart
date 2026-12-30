@@ -38,7 +38,7 @@ class _HealthPageState extends ConsumerState<HealthPage> {
   String sugarUnit = 'mg/dL';
   bool exporting = false;
   int revision = 0;
-  (int, String, String, int)? _requestKey;
+  (int, String, String, int, int)? _requestKey;
   Future<List<Data>>? _recordsFuture;
 
   String t(String s) => context.tr(s);
@@ -182,7 +182,9 @@ class _HealthPageState extends ConsumerState<HealthPage> {
   Widget build(BuildContext context) {
     final (start, end) = bounds;
     final repo = ref.watch(repoProvider);
-    final reqKey = (widget.patient, dayKey(start), dayKey(end), revision);
+    final diaryRevision = ref.watch(diaryProvider.select((s) => s.revision));
+    final reqKey =
+        (widget.patient, dayKey(start), dayKey(end), revision, diaryRevision);
     if (_requestKey != reqKey || _recordsFuture == null) {
       _requestKey = reqKey;
       _recordsFuture = repo.healthRecordsFor(

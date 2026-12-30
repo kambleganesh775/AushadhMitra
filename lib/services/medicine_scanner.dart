@@ -63,9 +63,9 @@ final _pureDigitsOrSymbols = RegExp(r'^[\d\s\W_]+$');
 final _urlOrEmailPattern =
     RegExp(r'(@|\.com\b|\.in\b|\.org\b|\.net\b)', caseSensitive: false);
 final _saltMarkers = RegExp(
-  r'(\b(i\.p\.|b\.p\.|u\.s\.p\.|eq\.?\s*to|w/v|w/w|hcl|hydrochloride|'
-  r'sodium|potassium|citrate|maleate|besylate|tartrate|fumarate|'
-  r'phosphate|sulphate|sulfate|monohydrate|trihydrate)\b|%)',
+  r'(\b(?:i\.p\.?|b\.p\.?|u\.s\.p\.?|eq\.?\s*to\b|w/v\b|w/w\b|'
+  r'(?:hcl|hydrochloride|sodium|potassium|citrate|maleate|besylate|tartrate|'
+  r'fumarate|phosphate|sulphate|sulfate|monohydrate|trihydrate)\b)|%)',
   caseSensitive: false,
 );
 final _strengthPattern = RegExp(

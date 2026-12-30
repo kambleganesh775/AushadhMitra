@@ -37,6 +37,8 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
   Timer? dayCheck;
   (int, int, DateTime)? request;
   Future<Map<String, List<Data>>>? records;
+  (int, int)? _patientsKey;
+  Future<List<Data>>? _patientsFuture;
   String lastDay = dayKey(DateTime.now());
   String t(String s) => translate(ref.read(diaryProvider).language, s);
   @override
@@ -272,9 +274,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     var message =
         '${d['name']} · ${d['label']}\n${dateAndTime(context, DateTime.fromMillisecondsSinceEpoch(d['due'] as int))}';
     if (status == 'Taken') {
-      final m = (await ref.read(repoProvider).query(
-              'SELECT stock FROM medicines WHERE id=?', [d['medicine'] as int]))
-          .first;
+      final rows = await ref.read(repoProvider).query(
+          'SELECT stock FROM medicines WHERE id=?', [d['medicine'] as int]);
+      if (rows.isEmpty) return;
+      final m = rows.first;
       if ((m['stock'] as num) < (d['quantity'] as num)) {
         message +=
             '\n${t('The available quantity is low. Only the remaining amount will be deducted.')}';
@@ -590,24 +593,31 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     );
   }
 
-  Widget healthTab(DiaryState state) => FutureBuilder<List<Data>>(
-        future: ref.read(repoProvider).patients(),
-        builder: (context, snap) {
-          final patients = snap.data ?? const <Data>[];
-          final selected = patients.isEmpty
-              ? null
-              : patients.firstWhere(
-                  (p) => p['id'] == state.patient,
-                  orElse: () => patients.first,
-                );
-          return HealthPage(
-            patient: state.patient,
-            patientName:
-                selected == null ? t('My profile') : patientName(selected),
-            onPatientTap: busy ? null : () => run(patientPicker),
-          );
-        },
-      );
+  Widget healthTab(DiaryState state) {
+    final nextKey = (state.patient, state.revision);
+    if (_patientsKey != nextKey || _patientsFuture == null) {
+      _patientsKey = nextKey;
+      _patientsFuture = ref.read(repoProvider).patients();
+    }
+    return FutureBuilder<List<Data>>(
+      future: _patientsFuture,
+      builder: (context, snap) {
+        final patients = snap.data ?? const <Data>[];
+        final selected = patients.isEmpty
+            ? null
+            : patients.firstWhere(
+                (p) => p['id'] == state.patient,
+                orElse: () => patients.first,
+              );
+        return HealthPage(
+          patient: state.patient,
+          patientName:
+              selected == null ? t('My profile') : patientName(selected),
+          onPatientTap: busy ? null : () => run(patientPicker),
+        );
+      },
+    );
+  }
 
   Widget diary(DiaryState state, int currentTab) {
     final date = currentTab == 3 ? historyDay : localDay(DateTime.now());

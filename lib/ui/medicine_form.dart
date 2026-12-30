@@ -179,11 +179,16 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
   }
 
   Future<void> date(bool isStart) async {
+    final first = isStart ? DateTime(2000) : start;
+    final last = isStart && end != null ? end! : DateTime(2100);
+    var initial = isStart ? start : end ?? start;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
     final d = await showDatePicker(
         context: context,
-        initialDate: isStart ? start : end ?? start,
-        firstDate: isStart ? DateTime(2000) : start,
-        lastDate: isStart && end != null ? end! : DateTime(2100));
+        initialDate: initial,
+        firstDate: first,
+        lastDate: last);
     if (d != null && mounted) {
       setState(() {
         if (isStart) {
@@ -727,7 +732,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                     label: Text(t(preset.$1)),
                                     backgroundColor:
                                         times.length == preset.$2.length
-                                            ? mint
+                                            ? context.accentBg
                                             : null,
                                     onPressed: () => applyTimePreset(preset.$2),
                                   ),
