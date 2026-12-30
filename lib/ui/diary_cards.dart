@@ -10,7 +10,8 @@ import 'illustration.dart';
 import 'strings.dart';
 
 class PatientHeader extends StatelessWidget {
-  const PatientHeader({super.key, required this.name, required this.onTap});
+  final Key? profileKey;
+  const PatientHeader({super.key, this.profileKey, required this.name, required this.onTap});
   final String name;
   final VoidCallback? onTap;
 
@@ -43,6 +44,7 @@ class PatientHeader extends StatelessWidget {
               child: PressScale(
                 enabled: onTap != null,
                 child: OutlinedButton(
+                  key: profileKey,
                   style: OutlinedButton.styleFrom(
                       backgroundColor: context.cardColor,
                       side: BorderSide(color: context.cardBorder),

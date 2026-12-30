@@ -55,15 +55,11 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
       name.text = e['name'] as String;
       dose.text = e['dose'] as String;
       notes.text = e['instructions'] as String? ?? '';
-      quantity.text = (e['quantity'] as num)
-          .toString()
-          .replaceFirst(RegExp(r'\.0$'), '');
-      stock.text = (e['stock'] as num)
-          .toString()
-          .replaceFirst(RegExp(r'\.0$'), '');
-      low.text = (e['low'] as num)
-          .toString()
-          .replaceFirst(RegExp(r'\.0$'), '');
+      quantity.text =
+          (e['quantity'] as num).toString().replaceFirst(RegExp(r'\.0$'), '');
+      stock.text =
+          (e['stock'] as num).toString().replaceFirst(RegExp(r'\.0$'), '');
+      low.text = (e['low'] as num).toString().replaceFirst(RegExp(r'\.0$'), '');
       unit.text = e['unit'] as String;
       medicineType = switch (unit.text) {
         'no' => 'Tablet',
@@ -138,7 +134,16 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
 
   @override
   void dispose() {
-    for (final c in [name, dose, quantity, unit, stock, low, notes, courseDays]) {
+    for (final c in [
+      name,
+      dose,
+      quantity,
+      unit,
+      stock,
+      low,
+      notes,
+      courseDays
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -277,10 +282,11 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -296,7 +302,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
               ]),
               const SizedBox(height: 8),
               Text(
-                t('Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.'),
+                t('Focus on the brand name on the front of the pack. Avoid glare. Scanning works offline.'),
                 style: TextStyle(color: ctx.textMuted),
               ),
               const SizedBox(height: 16),
@@ -335,6 +341,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
       final selectedName = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         showDragHandle: true,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -345,7 +352,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(ctx).size.height * 0.72,
                 ),
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -355,7 +362,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                           style: Theme.of(ctx).textTheme.titleLarge),
                       const SizedBox(height: 4),
                       Text(
-                        t('Tap the best match. You can edit it before saving.'),
+                        t('Check the name and strength against the pack. Tap a match or close to type it yourself.'),
                         style: TextStyle(color: ctx.textMuted, fontSize: 13),
                       ),
                       if (detected != null) ...[
@@ -363,6 +370,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: FilterChip(
+                            showCheckmark: false,
                             avatar: Icon(
                               detected == 'Syrup'
                                   ? Icons.water_drop_outlined
@@ -381,42 +389,34 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      Flexible(
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: result.candidates.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (_, index) {
-                            final candidate = result.candidates[index];
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 2),
-                              leading: CircleAvatar(
-                                radius: 16,
-                                backgroundColor:
-                                    index == 0 ? ctx.accentBg : ctx.softBg,
-                                child: Text(
-                                  '${index + 1}',
-                                  style: TextStyle(
-                                    color:
-                                        index == 0 ? ctx.accent : ctx.textMuted,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
+                      for (final (index, candidate)
+                          in result.candidates.indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor:
+                                index == 0 ? ctx.accentBg : ctx.softBg,
+                            child: Text(
+                              '${index + 1}',
+                              style: TextStyle(
+                                color: index == 0 ? ctx.accent : ctx.textMuted,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
-                              title: Text(
-                                candidate,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600),
-                              ),
-                              trailing: Icon(Icons.chevron_right_rounded,
-                                  color: ctx.textMuted),
-                              onTap: () => Navigator.pop(ctx, candidate),
-                            );
-                          },
+                            ),
+                          ),
+                          title: Text(
+                            candidate,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          trailing: Icon(Icons.chevron_right_rounded,
+                              color: ctx.textMuted),
+                          onTap: () => Navigator.pop(ctx, candidate),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -488,8 +488,8 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
     final local = MaterialLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-          title: Text(t(
-              widget.existing == null ? 'Add medicine' : 'Edit medicine'))),
+          title: Text(
+              t(widget.existing == null ? 'Add medicine' : 'Edit medicine'))),
       bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
@@ -562,7 +562,8 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                               Expanded(
                                   child: Text(
                                       "${t('Date added')} · ${local.formatShortDate(DateTime.now())}",
-                                      style: TextStyle(color: context.textMuted))),
+                                      style:
+                                          TextStyle(color: context.textMuted))),
                             ]),
                           ),
                           field(
@@ -588,8 +589,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(t('Medicine course'),
-                                style:
-                                    Theme.of(context).textTheme.titleMedium),
+                                style: Theme.of(context).textTheme.titleMedium),
                           ),
                           const SizedBox(height: 6),
                           Align(
@@ -729,8 +729,7 @@ class _MedicineFormState extends ConsumerState<MedicineForm> {
                                         times.length == preset.$2.length
                                             ? mint
                                             : null,
-                                    onPressed: () =>
-                                        applyTimePreset(preset.$2),
+                                    onPressed: () => applyTimePreset(preset.$2),
                                   ),
                               ]),
                               const SizedBox(height: 4),

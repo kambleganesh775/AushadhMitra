@@ -666,7 +666,7 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           children: [
             PatientHeader(
-                key: currentTab == 0 ? _profileKey : null,
+                profileKey: currentTab == 0 ? _profileKey : null,
                 name: patientName(selected),
                 onTap: disabled ? null : () => run(patientPicker)),
             if (currentTab == 1) ...[
@@ -725,7 +725,10 @@ class _DiaryHomeState extends ConsumerState<DiaryHome>
     // Single source of truth: during the guide tour, always lock the visible tab to the active step.
     final activeTab =
         tourStep != null ? guideTourSteps[tourStep!].tab : tab;
-    if (tourStep != null && _tourRect == null) {
+    if (tourStep != null) {
+      // Recalculate the highlight after orientation and inset changes.
+      MediaQuery.sizeOf(context);
+      MediaQuery.paddingOf(context);
       _measureTourTarget();
     }
     return Stack(

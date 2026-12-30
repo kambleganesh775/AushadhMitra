@@ -22,12 +22,12 @@ const translations = <String, Map<String, String>>{
     'Choose English, Marathi, or Hindi.': 'English, मराठी किंवा हिंदी निवडा.',
     'Turn on alarm reminders & test alert.': 'अलार्म स्मरणसूचना सुरू करा आणि तपासा.',
     'Save/restore encrypted local backup.': 'पासवर्ड-सुरक्षित बॅकअप जतन/परत आणा.',
-    'Tap here to switch or add family profiles.':
+    'Use this menu to add a family member or switch profiles.':
         'कुटुंबाचे प्रोफाइल बदलण्यासाठी किंवा नवीन जोडण्यासाठी इथे टॅप करा.',
-    'Tap here to see doses & mark Taken / Skip / Undo.':
-        'आजचे डोस पाहण्यासाठी आणि Taken / Skip / Undo करण्यासाठी इथे टॅप करा.',
-    'Add Tablet (no) / Syrup (ml), presets, Restock & ⋮ Edit/Delete.':
-        'गोळी (no) / सिरप (ml), presets, Restock आणि ⋮ Edit/Delete साठी.',
+    'Review the doses for today and mark each one as taken or skipped.':
+        'आजचे डोस पाहा आणि प्रत्येक डोस घेतला की वगळला ते नोंदवा.',
+    'Add medicines, set dose times and update your stock after a refill.':
+        'औषधे जोडा, डोसच्या वेळा ठरवा आणि औषधे पुन्हा आणल्यावर साठा बदला.',
     'Log BP & Blood Sugar (mg/dL), view charts & export PDF.':
         'BP व साखर (mg/dL) नोंदवा, आलेख पहा आणि PDF सेव्ह करा.',
     'Tap here to check or undo past days.':
@@ -150,13 +150,13 @@ const translations = <String, Map<String, String>>{
     'Medicine details': 'औषधाची माहिती',
     'Medicine name': 'औषधाचे नाव',
     'Scan medicine': 'औषध स्कॅन करा',
-    'Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.':
-        'गोळ्यांचे पाकीट, सिरपची बाटली किंवा बॉक्सवर कॅमेरा धरा. स्कॅनिंग ऑफलाइन आणि तुमच्या फोनवरच होते.',
+    'Focus on the brand name on the front of the pack. Avoid glare. Scanning works offline.':
+        'पॅकच्या पुढील बाजूवरील औषधाच्या नावावर फोकस करा. प्रकाशाचे प्रतिबिंब टाळा. स्कॅनिंग ऑफलाइन होते.',
     'Take photo': 'फोटो काढा',
     'Choose from gallery': 'गॅलरीमधून निवडा',
     'Select medicine name': 'औषधाचे नाव निवडा',
-    'Tap the best match. You can edit it before saving.':
-        'योग्य नावावर टॅप करा. जतन करण्यापूर्वी तुम्ही ते बदलू शकता.',
+    'Check the name and strength against the pack. Tap a match or close to type it yourself.':
+        'पॅकवरील नाव आणि औषधाची क्षमता तपासा. योग्य नाव निवडा किंवा स्वतः लिहिण्यासाठी ही विंडो बंद करा.',
     'Detected type': 'ओळखलेला प्रकार',
     'Could not read medicine name. Try clearer lighting or enter manually.':
         'औषधाचे नाव वाचता आले नाही. चांगल्या प्रकाशात पुन्हा प्रयत्न करा किंवा हाताने भरा.',
@@ -344,12 +344,12 @@ const translations = <String, Map<String, String>>{
     'Choose English, Marathi, or Hindi.': 'English, मराठी या हिंदी चुनें।',
     'Turn on alarm reminders & test alert.': 'अलार्म रिमाइंडर चालू करें और जाँचें।',
     'Save/restore encrypted local backup.': 'पासवर्ड-सुरक्षित बैकअप सहेजें/वापस लाएँ।',
-    'Tap here to switch or add family profiles.':
+    'Use this menu to add a family member or switch profiles.':
         'परिवार की प्रोफ़ाइल बदलने या नई जोड़ने के लिए यहाँ टैप करें।',
-    'Tap here to see doses & mark Taken / Skip / Undo.':
-        'आज की खुराक देखने और Taken / Skip / Undo करने के लिए यहाँ टैप करें।',
-    'Add Tablet (no) / Syrup (ml), presets, Restock & ⋮ Edit/Delete.':
-        'गोली (no) / सिरप (ml), presets, Restock और ⋮ Edit/Delete के लिए।',
+    'Review the doses for today and mark each one as taken or skipped.':
+        'आज की खुराकें देखें और दर्ज करें कि कौन सी ली या छोड़ी।',
+    'Add medicines, set dose times and update your stock after a refill.':
+        'दवाएँ जोड़ें, खुराक का समय तय करें और दवा फिर से खरीदने पर स्टॉक अपडेट करें।',
     'Log BP & Blood Sugar (mg/dL), view charts & export PDF.':
         'BP और शुगर (mg/dL) दर्ज करें, चार्ट देखें और PDF सहेजें।',
     'Tap here to check or undo past days.':
@@ -471,13 +471,13 @@ const translations = <String, Map<String, String>>{
     'Medicine details': 'दवा की जानकारी',
     'Medicine name': 'दवा का नाम',
     'Scan medicine': 'दवा स्कैन करें',
-    'Point camera at a tablet strip, syrup bottle, or box. Scanning works offline on your device.':
-        'गोली की पट्टी, सिरप की बोतल या डिब्बे पर कैमरा रखें। स्कैनिंग ऑफ़लाइन और आपके फ़ोन पर ही होती है।',
+    'Focus on the brand name on the front of the pack. Avoid glare. Scanning works offline.':
+        'पैक के सामने लिखे ब्रांड के नाम पर फ़ोकस करें। चमक से बचें। स्कैनिंग ऑफ़लाइन होती है।',
     'Take photo': 'फ़ोटो लें',
     'Choose from gallery': 'गैलरी से चुनें',
     'Select medicine name': 'दवा का नाम चुनें',
-    'Tap the best match. You can edit it before saving.':
-        'सही नाम पर टैप करें। सहेजने से पहले आप इसे बदल सकते हैं।',
+    'Check the name and strength against the pack. Tap a match or close to type it yourself.':
+        'पैक पर नाम और दवा की ताकत जाँचें। सही नाम चुनें या खुद लिखने के लिए यह विंडो बंद करें।',
     'Detected type': 'पहचाना गया प्रकार',
     'Could not read medicine name. Try clearer lighting or enter manually.':
         'दवा का नाम पढ़ा नहीं जा सका। साफ़ रोशनी में फिर से प्रयास करें या हाथ से लिखें।',

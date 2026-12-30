@@ -57,9 +57,11 @@ final _datePattern = RegExp(
 );
 
 final _longNumberPattern = RegExp(r'\d{5,}');
-final _currencyPattern = RegExp(r'(₹|\$\s*\d|\brs\.?\s*\d)', caseSensitive: false);
+final _currencyPattern =
+    RegExp(r'(₹|\$\s*\d|\brs\.?\s*\d)', caseSensitive: false);
 final _pureDigitsOrSymbols = RegExp(r'^[\d\s\W_]+$');
-final _urlOrEmailPattern = RegExp(r'(@|\.com\b|\.in\b|\.org\b|\.net\b)', caseSensitive: false);
+final _urlOrEmailPattern =
+    RegExp(r'(@|\.com\b|\.in\b|\.org\b|\.net\b)', caseSensitive: false);
 final _saltMarkers = RegExp(
   r'(\b(i\.p\.|b\.p\.|u\.s\.p\.|eq\.?\s*to|w/v|w/w|hcl|hydrochloride|'
   r'sodium|potassium|citrate|maleate|besylate|tartrate|fumarate|'
@@ -71,6 +73,23 @@ final _strengthPattern = RegExp(
   caseSensitive: false,
 );
 final _alphaPattern = RegExp(r'[A-Za-z]');
+final _labelOnly = RegExp(
+  r'^(?:(?:oral|film coated|coated|uncoated) )?'
+  r'(?:emulsion|syrup|suspension|liquid|solution|drops?|tablets?|capsules?|'
+  r'gel|cream|ointment|elixir|injection|expectorant|zeelab)'
+  r'(?:\s+(?:i\.?p|b\.?p|u\.?s\.?p))?$',
+  caseSensitive: false,
+);
+final _quantityOnly = RegExp(
+  r'^(?:[a-z]\s+|(?:[ib]\.?p|u\.?s\.?p)\.?\s*)?'
+  r'\d+(?:[.,]\d+)?\s*(?:ml|mg|mcg|gm?|iu|l|%)$',
+  caseSensitive: false,
+);
+final _ingredient = RegExp(
+  r'\b(?:milk of magnesia|liquid paraffin|magnesium hydroxide|'
+  r'active ingredients?|contains|equivalent to|[ib]\.?p|u\.?s\.?p)\b',
+  caseSensitive: false,
+);
 final _typePrefixCleanup = RegExp(
   r'^(rx|tab\.?|tablet|cap\.?|capsule)\s+',
   caseSensitive: false,
@@ -93,7 +112,8 @@ String _cleanCandidate(String raw) {
 /// Returns `'Syrup'`, `'Capsule'`, `'Tablet'`, or `null`.
 String? detectMedicineType(String allText) {
   final lower = allText.toLowerCase();
-  if (RegExp(r'\b(syrup|suspension|oral\s+solution|oral\s+liquid|elixir|drops?)\b')
+  if (RegExp(
+          r'\b(syrup|suspension|oral\s+solution|oral\s+liquid|elixir|drops?)\b')
       .hasMatch(lower)) {
     return 'Syrup';
   }
@@ -112,7 +132,7 @@ String? detectMedicineType(String allText) {
 /// Filters noise lines and ranks likely medicine names (largest/cleanest first).
 MedicineScanResult parseMedicineScanLines(
   List<MedicineScanLine> lines, {
-  int maxCandidates = 8,
+  int maxCandidates = 3,
 }) {
   if (lines.isEmpty) {
     return const MedicineScanResult(candidates: []);
@@ -127,6 +147,7 @@ MedicineScanResult parseMedicineScanLines(
   }
 
   final scored = <({String text, double score})>[];
+  final ingredients = <({String text, double score})>[];
   final seen = <String>{};
 
   for (final line in lines) {
@@ -139,12 +160,18 @@ MedicineScanResult parseMedicineScanLines(
     if (_longNumberPattern.hasMatch(cleaned)) continue;
     if (_datePattern.hasMatch(cleaned)) continue;
     if (_noiseKeywords.hasMatch(cleaned)) continue;
+    if (_labelOnly.hasMatch(cleaned) || _quantityOnly.hasMatch(cleaned)) {
+      continue;
+    }
 
     final key = cleaned.toLowerCase();
     if (!seen.add(key)) continue;
 
-    // Height weight strongly favors brand names on syrup bottles & boxes.
-    var score = maxHeight > 0 ? (line.height / maxHeight) * 60.0 : 20.0;
+    // Large ingredient headings can be taller than the brand.
+    var score = maxHeight > 0 ? (line.height / maxHeight) * 30.0 : 0.0;
+    if (RegExp(r'^[A-Za-z]{3,}(?:[- ]\w+)?$').hasMatch(cleaned)) {
+      score += 12;
+    }
 
     // Ideal medicine name length (1 to 4 words, concise).
     final words = cleaned.split(' ');
@@ -166,24 +193,23 @@ MedicineScanResult parseMedicineScanLines(
       score += 6;
     }
 
-    // Penalize pure chemical/salt lines containing pharmacopoeia markers.
-    if (_saltMarkers.hasMatch(cleaned)) {
-      score -= 22;
-    }
-
     // Penalize lines with too many punctuation marks (like addresses/lists).
     final punctuationCount = RegExp(r'[,;:|/]').allMatches(cleaned).length;
     if (punctuationCount >= 2) {
       score -= 20;
     }
 
-    scored.add((text: cleaned, score: score));
+    // Keep generic names available when no brand was read.
+    final generic =
+        _ingredient.hasMatch(cleaned) || _saltMarkers.hasMatch(cleaned);
+    (generic ? ingredients : scored).add((text: cleaned, score: score));
   }
 
-  scored.sort((a, b) => b.score.compareTo(a.score));
+  final ranked = scored.isEmpty ? ingredients : scored;
+  ranked.sort((a, b) => b.score.compareTo(a.score));
 
   return MedicineScanResult(
-    candidates: scored.take(maxCandidates).map((e) => e.text).toList(),
+    candidates: ranked.take(maxCandidates).map((e) => e.text).toList(),
     detectedType: detectedType,
   );
 }

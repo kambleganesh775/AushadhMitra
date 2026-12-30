@@ -67,21 +67,22 @@ void main() {
   testWidgets('Interactive coach-mark tour steps through tabs and skips cleanly',
       (tester) async {
     await launch(tester, seenTour: false);
-    expect(find.text('1/6 · Patient Profile'), findsOneWidget);
+    expect(find.text('Patient Profile'), findsOneWidget);
+    expect(find.text('1 / 6'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
     );
     await choose(tester, 'Next');
-    expect(find.text("2/6 · Today's Doses"), findsOneWidget);
+    expect(find.text('2 / 6'), findsOneWidget);
     await choose(tester, 'Next');
-    expect(find.text('3/6 · Medicines & Stock'), findsOneWidget);
+    expect(find.text('Medicines & Stock'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       1,
     );
     await choose(tester, 'Skip');
-    expect(find.text('3/6 · Medicines & Stock'), findsNothing);
+    expect(find.text('Medicines & Stock'), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
@@ -308,6 +309,25 @@ void main() {
     expect((await repo.medicines()).single['stock'], 13);
     expect(find.text('कमी साठा'), findsNothing);
     expect(find.textContaining('१३ no'), findsOneWidget);
+  });
+
+  testWidgets('Guide and scan controls stay reachable with large text',
+      (tester) async {
+    await launch(tester, seenTour: false, size: const Size(320, 568), scale: 1.6);
+    await choose(tester, 'Next');
+    await choose(tester, 'Skip');
+    await tester.scrollUntilVisible(find.text('Add medicine'), 180,
+        scrollable: find.byType(Scrollable).first);
+    await choose(tester, 'Add medicine');
+    final scan = find.byTooltip('Scan medicine');
+    await tester.ensureVisible(scan);
+    await tester.pumpAndSettle();
+    await tester.tap(scan);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Choose from gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose from gallery').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Narrow screen with large Marathi text', (tester) async {
